@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -e
+
+pacman -Qqe > ~/dotfiles/pkglist-official.txt
+pacman -Qqm > ~/dotfiles/pkglist-aur.txt
+
+cd ~/dotfiles
+git add .
+
+if git diff --cached --quiet; then
+    echo "Dotfiles are already up to date on GitHub!"
+else
+    git commit -m "${1:-Update dotfiles}"
+    git push
+    echo "Synced latest dotfiles and package lists to GitHub!"
+fi
