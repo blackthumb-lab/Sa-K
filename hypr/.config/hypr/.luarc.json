@@ -1,0 +1,13 @@
+{
+  "workspace": {
+    "library": ["/usr/share/hypr/stubs"]
+  },
+  "diagnostics": {
+    "globals": ["hl",
+            "flat"]
+  },
+    "diagnostics.disable": [
+        "redundant-parameter",
+        "unused-local"
+    ]
+}

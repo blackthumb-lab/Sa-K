@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+
+STATE_FILE="$HOME/.config/hypr/modules/workspace_layouts.lua"
+mkdir -p "$(dirname "$STATE_FILE")"
+[ -f "$STATE_FILE" ] || echo "-- Auto-managed by Super + L (layout-cycle)" > "$STATE_FILE"
+
+WS_JSON=$(hyprctl activeworkspace -j 2>/dev/null)
+WS_ID=$(echo "$WS_JSON" | grep -oP '"id"\s*:\s*\K-?\d+' | head -n1)
+[ -z "$WS_ID" ] && exit 1
+
+CUR=$(python3 - "$STATE_FILE" "$WS_ID" << 'PY'
+import re, sys
+content = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(rf'workspace\s*=\s*"{re.escape(sys.argv[2])}",\s*(?:tiled_)?layout\s*=\s*"([^"]+)"', content)
+print(m.group(1) if m else "")
+PY
+)
+
+[ -z "$CUR" ] && CUR=$(echo "$WS_JSON" | grep -oP '"tiledLayout"\s*:\s*"\K[^"]+' | head -n1)
+[ -z "$CUR" ] && CUR=$(grep -oP 'layout\s*=\s*"\K[^"]+' ~/.config/hypr/modules/layout.lua 2>/dev/null | head -n1)
+CUR="${CUR:-dwindle}"
+
+case "$CUR" in
+    dwindle)               NEXT="master" ;;
+    master)                NEXT="scrolling" ;;
+    scrolling)             NEXT="monocle" ;;
+    monocle)               NEXT="lua:columns" ;;
+    lua:columns|columns)   NEXT="lua:grid" ;;
+    lua:grid|grid)         NEXT="dwindle" ;;
+    lua:infinite|infinite) NEXT="dwindle" ;;
+    *)                     NEXT="dwindle" ;;
+esac
+
+# Save persistent workspace rule
+python3 - "$STATE_FILE" "$WS_ID" "$NEXT" << 'PY'
+import re, sys
+
+path, ws_id, layout = sys.argv[1], sys.argv[2], sys.argv[3]
+content = open(path, encoding="utf-8").read()
+
+pattern = re.compile(rf'\nhl\.workspace_rule\(\{{\s*workspace\s*=\s*"{re.escape(ws_id)}",[\s\S]*?\}}\)\n?', re.MULTILINE)
+content = pattern.sub('\n', content).rstrip() + "\n"
+
+content += f'\nhl.workspace_rule({{\n    workspace    = "{ws_id}",\n    layout = "{layout}",\n}})\n'
+open(path, "w", encoding="utf-8").write(content)
+PY
+
+# Apply workspace layout immediately + reload rules for persistence
+hyprctl keyword workspace "${WS_ID},layout:${NEXT}" >/dev/null 2>&1
+hyprctl reload >/dev/null 2>&1
+
+# Float windows when entering lua:infinite, or tile them back when leaving lua:infinite
+ACTIVE_ADDR=$(hyprctl activewindow -j 2>/dev/null | grep -oP '"address"\s*:\s*"\K[^"]+')
+CLIENTS=$(hyprctl clients -j 2>/dev/null | python3 -c "import sys,json; [print(c['address'], int(c['floating'])) for c in json.load(sys.stdin) if c['workspace']['id']==int('$WS_ID')]")
+
+if [[ "$NEXT" == "lua:infinite" ]]; then
+    while read -r addr is_float; do
+        [ -z "$addr" ] && continue
+        if [ "$is_float" = "0" ]; then
+            hyprctl dispatch focuswindow "address:$addr" >/dev/null 2>&1
+            hyprctl dispatch togglefloating >/dev/null 2>&1
+        fi
+    done <<< "$CLIENTS"
+elif [[ "$CUR" == "lua:infinite" ]]; then
+    while read -r addr is_float; do
+        [ -z "$addr" ] && continue
+        if [ "$is_float" = "1" ]; then
+            hyprctl dispatch focuswindow "address:$addr" >/dev/null 2>&1
+            hyprctl dispatch togglefloating >/dev/null 2>&1
+        fi
+    done <<< "$CLIENTS"
+fi
+
+[ -n "$ACTIVE_ADDR" ] && hyprctl dispatch focuswindow "address:$ACTIVE_ADDR" >/dev/null 2>&1
+
+LABEL="${NEXT#lua:}"
+notify-send -u low -t 1400 "WORKSPACE ${WS_ID}" "Layout set to ${LABEL^^} (Saved)"

@@ -1,0 +1,15 @@
+{
+    "layer": "bottom",
+    "position": "bottom",
+    "exclusive": false,
+    "passthrough": true,
+    "margin-bottom": 120,
+    "modules-center": ["custom/desktop-lyrics"],
+
+    "custom/desktop-lyrics": {
+        "exec": "/home/xander/.config/waybar/scripts/live-lyrics.py",
+        "return-type": "json",
+        "interval": 1,
+        "max-length": 100
+    }
+}

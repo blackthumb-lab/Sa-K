@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+HEX=$(hyprpicker -a -n 2>/dev/null)
+[ -z "$HEX" ] && exit 0
+
+SWATCH="/tmp/hyprpicker-swatch.png"
+magick -size 48x48 "xc:${HEX}" "$SWATCH" 2>/dev/null
+notify-send -u low -t 2500 -i "$SWATCH" "COLOR COPIED" "${HEX} copied to clipboard"

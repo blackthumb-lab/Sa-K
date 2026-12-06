@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+CHOICE=$(printf "Lock\nSuspend\nReboot\nShutdown\nLogout" | rofi -dmenu -modi "" -i \
+    -theme "$HOME/.config/rofi/config.rasi" \
+    -theme-str 'configuration { show-icons: false; } window { width: 260px; height: 0px; } listview { lines: 5; fixed-height: false; }' \
+    -p "$ POWER$ ")
+
+case "$CHOICE" in
+    Lock)     /home/xander/.local/bin/lock-screen ;;
+    Suspend)  systemctl suspend ;;
+    Reboot)   systemctl reboot ;;
+    Shutdown) systemctl poweroff ;;
+    Logout)   hyprctl dispatch exit ;;
+esac

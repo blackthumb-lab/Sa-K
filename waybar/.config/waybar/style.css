@@ -1,0 +1,113 @@
+@import "colors.css";
+
+* {
+    all: unset;
+    border: 0;
+    border-radius: 0;
+    font-family: "Iosevka Nerd Font Propo", monospace;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+window#waybar {
+    background-color: alpha(mix(#0d0d0d, @accent2, 0.20), 0.60);
+    color: @accent1;
+    border-radius: 0 0 8px 8px;
+    border: 1px solid @accent1;
+    border-top: none;
+}
+
+#workspaces {
+    transition: all 250ms ease-in-out;
+    min-width: 99px;
+    font-size: 0.2rem;
+    padding: 2px 4px;
+    margin: 11px 0;
+    border-radius: 99px;
+}
+
+#workspaces button {
+    transition: all 250ms ease-in-out;
+    background-color: alpha(mix(#0d0d0d, @accent2, 0.10), 0.9);
+    color: @accent1;
+    padding: 0px 5px;
+    border-radius: 99px;
+    margin: 0 2.5px;
+    min-width: 4px;
+}
+
+#workspaces button.active {
+    transition: all 250ms ease-in-out;
+    background-color: @accent1;
+    color: #0d0d0d;
+    min-width: 1.2rem;
+    font-weight: 800;
+}
+
+#clock,
+#clockright {
+    margin: 0 15px;
+    font-weight: 700;
+    font-size: 1.12rem;
+    color: @accent1;
+    border-radius: 99px;
+}
+#mpd {
+    margin-left: 15px;
+    font-weight: 600;
+    color: @accent1;
+}
+tooltip {
+    background-color: rgba(17, 17, 27, 0.9);
+    border: 1px solid @accent1;
+    border-radius: 0px;
+}
+tooltip label {
+    color: #eff2fa;
+    padding: 8px 12px;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+}
+#cpu,
+#memory, 
+#temperature {
+    margin-left: 12px;
+    color: @accent1;
+}
+#temperature {
+    color: #bf616a;
+    font-weight: 700;
+}
+#tray {
+    margin-right: 12px;
+}
+#tray > .passive {
+-gtk-icon-effect: dim;
+}
+#tray > .needs-attention {
+    -gtk-icon-effect: highlight;
+    background-color: @accent1;
+}
+.modules-left {
+    margin-left: 12px;
+    border-radius: 99px;
+}
+
+.modules-right {
+    margin-right: 12px;
+    border-radius: 99px;
+}
+#idle_inhibitor {
+    margin-right: 12px;
+    color: #6c7086;
+}
+#custom-recorder.idle { padding: 0; margin: 0; 
+}
+#custom-recorder.recording { color: #f38ba8; font-weight: bold; 
+}
+
+#idle_inhibitor.activated {
+    color: @accent1;
+    font-weight: 700;
+}
+

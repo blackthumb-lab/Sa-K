@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+
+COMMANDS=$(cat << 'LIST'
+    System Optimize & Health Sweep (sys-optimize)         | kitty -e bash -c "~/.local/bin/sys-optimize; echo; read -p 'Press Enter to close...'"
+    Update Arch & AUR Packages (yay -Syu)                 | kitty -e bash -c "yay -Syu; echo; read -p 'Press Enter to close...'"
+    Refresh Fastest Mirrors (reflector)                   | kitty -e bash -c "sudo reflector --country PH,SG,JP,HK --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist; echo; read -p 'Press Enter to close...'"
+    Fetch Missing Song Lyrics (fetch-lyrics)              | kitty -e bash -c "~/.local/bin/fetch-lyrics; echo; read -p 'Press Enter to close...'"
+    Sync Wallpaper Colors (rmpc-sync)                    | ~/.local/bin/rmpc-sync && notify-send "Theme Synced" "Wallpaper colors updated"
+    Start / Stop Screen Recording (rofi-record)           | ~/.local/bin/rofi-record
+    Clean Package & Orphan Cache (yay -Sc / paccache)     | kitty -e bash -c "yay -Sc --noconfirm; sudo paccache -rk2; echo; read -p 'Press Enter to close...'"
+    Reload Hyprland & Waybar (hyprctl reload)             | hyprctl reload && /home/xander/.config/waybar/launch.sh
+    Live CPU, RAM & GPU Monitor (btop)                    | kitty -e btop
+    Check NVIDIA GTX 1050 GPU Usage (nvidia-smi)          | kitty -e bash -c "prime-run nvidia-smi; echo; read -p 'Press Enter to close...'"
+    Check Disk Space & Partitions (df -h / lsblk)         | kitty -e bash -c "df -h; echo; lsblk; echo; read -p 'Press Enter to close...'"
+    Interactive Wi-Fi Manager (impala / iwctl)            | kitty -e bash -c "command -v impala >/dev/null && impala || iwctl"
+    Bluetooth Manager (bluetui / bluetoothctl)            | kitty -e bash -c "command -v bluetui >/dev/null && bluetui || bluetoothctl"
+    Check Failed Systemd Services (systemctl --failed)    | kitty -e bash -c "systemctl --failed; systemctl --user --failed; echo; read -p 'Press Enter to close...'"
+    Inspect Keycodes & Mouse Events (wev)                 | kitty -e wev
+    Edit Hyprland Keybinds (nvim keybinds.lua)            | kitty -e nvim ~/.config/hypr/modules/keybinds.lua
+    Edit Hyprland Autostart (nvim autostart.lua)          | kitty -e nvim ~/.config/hypr/modules/autostart.lua
+    Open Fastfetch System Info (fastfetch)                | kitty -e bash -c "fastfetch; echo; read -p 'Press Enter to close...'"
+    Interactive World Map in Terminal (mapscii)           | kitty -e mapscii
+    Live Local Weather Forecast (curl wttr.in/Dumaguete)  | kitty -e bash -c "curl -s 'wttr.in/Dumaguete?F'; echo; read -p 'Press Enter to close...'"
+    Terminal Aquarium Screensaver (asciiquarium)          | kitty -e asciiquarium
+    Matrix Digital Rain (cmatrix -b)                      | kitty -e cmatrix -b
+    Internet Speed Test (speedtest-cli)                   | kitty -e bash -c "speedtest-cli; echo; read -p 'Press Enter to close...'"
+    Watch Anime in Terminal (ani-cli)                     | kitty -e ani-cli
+    Read Manga in Terminal (manga-tui)                    | kitty -e manga-tui
+    Browse & Watch YouTube in Terminal (yt-x)             | kitty -e yt-x
+    Customize Lock Screen & Glitch Style (rofi-lock-style) | ~/.local/bin/rofi-lock-style
+LIST
+)
+
+CHOICE=$(echo "$COMMANDS" | cut -d'|' -f1 | sed 's/[[:space:]]*$//' | rofi -dmenu -i -theme "$HOME/.config/rofi/config.rasi" -p "Commands")
+[ -z "$CHOICE" ] && exit 0
+
+CMD=$(echo "$COMMANDS" | grep -F "$CHOICE" | head -n1 | cut -d'|' -f2-)
+eval "$CMD" &

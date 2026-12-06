@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+RAW="/tmp/hyprlock-raw.png"
+grim "$RAW" 2>/dev/null
+~/.local/bin/hyprlock-glitch "$RAW"
+rm -f "$RAW"
+exec hyprlock

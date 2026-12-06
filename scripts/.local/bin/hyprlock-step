@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+dir="/home/xander/.cache/hyprlock/anim/$1"
+[ -d "$dir" ] || exit 0
+shopt -s nullglob
+files=("$dir"/*.png)
+cnt=${#files[@]}
+[ "$cnt" -gt 0 ] && printf '%s\n' "${files[$(( $(date +%s) % cnt ))]}"

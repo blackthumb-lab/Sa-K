@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+
+OUT="$HOME/Pictures/wallpapers/ascii-current.png"
+CACHE="$HOME/.cache/last-original-wall"
+mkdir -p "$HOME/.cache"
+
+SRC="$1"
+if [ -z "$SRC" ]; then
+    CURR=$(grep -oP '^path\s*=\s*"\K[^"]+' ~/.config/hyprlax/hyprlax.toml 2>/dev/null | head -n 1)
+    if [ "$CURR" != "$OUT" ] && [ -f "$CURR" ]; then
+        SRC="$CURR"
+    elif [ -f "$CACHE" ]; then
+        SRC=$(cat "$CACHE")
+    fi
+fi
+
+[ ! -f "$SRC" ] && echo "Wallpaper not found: $SRC" && exit 1
+
+if [[ "${SRC,,}" == *.gif ]]; then
+    notify-send -u low "ASCII Wallpaper" "GIFs are skipped — select a static wallpaper first"
+    exit 0
+fi
+
+echo "$SRC" > "$CACHE"
+
+SRC="$SRC" OUT="$OUT" python3 - << 'PY'
+import os
+from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter
+
+src = os.environ["SRC"]
+out = os.environ["OUT"]
+
+W, H = 1920, 1080
+cell_w, cell_h = 6, 10
+cols, rows = W // cell_w, H // cell_h
+ramp = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+
+im = Image.open(src).convert("RGB")
+im = ImageEnhance.Color(im).enhance(1.4)
+im = ImageEnhance.Contrast(im).enhance(1.3)
+
+target_ratio = W / H
+src_ratio = im.width / im.height
+if src_ratio > target_ratio:
+    new_w = int(im.height * target_ratio)
+    left = (im.width - new_w) // 2
+    im = im.crop((left, 0, left + new_w, im.height))
+else:
+    new_h = int(im.width / target_ratio)
+    top = (im.height - new_h) // 2
+    im = im.crop((0, top, im.width, top + new_h))
+
+im = im.filter(ImageFilter.UnsharpMask(radius=1.5, percent=160, threshold=2))
+small = im.resize((cols, rows), Image.Resampling.LANCZOS)
+gray = small.convert("L")
+
+font = None
+for fp in (
+    "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf",
+    "/usr/share/fonts/TTF/DejaVuSansMono-Bold.ttf",
+    "/usr/share/fonts/noto/NotoSansMono-Bold.ttf",
+):
+    if os.path.isfile(fp):
+        font = ImageFont.truetype(fp, 10)
+        break
+if font is None:
+    font = ImageFont.load_default()
+
+glyphs = []
+for ch in ramp:
+    g = Image.new("L", (cell_w, cell_h), 0)
+    ImageDraw.Draw(g).text((0, 0), ch, fill=255, font=font)
+    glyphs.append(g)
+
+canvas = Image.new("RGB", (W, H), (13, 13, 13))
+px_rgb = small.load()
+px_lum = gray.load()
+n_ramp = len(ramp) - 1
+
+for y in range(rows):
+    py = y * cell_h
+    for x in range(cols):
+        lum = px_lum[x, y]
+        if lum < 5:
+            continue
+        canvas.paste(px_rgb[x, y], (x * cell_w, py), glyphs[int((lum / 255.0) * n_ramp)])
+
+tmp_out = out + ".tmp.png"
+canvas.save(tmp_out, "PNG", compress_level=1)
+os.replace(tmp_out, out)
+PY
+
+sed -i "s|^path = .*|path = \"$OUT\"|" ~/.config/hyprlax/hyprlax.toml
+pkill -x hyprlax 2>/dev/null
+nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+pkill -x awww-daemon 2>/dev/null

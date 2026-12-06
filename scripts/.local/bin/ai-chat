@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+MODEL="qwen2.5:3b"
+[[ "$1" == "code" || "$1" == "coder" ]] && MODEL="qwen2.5-coder:3b"
+exec ollama run "$MODEL"

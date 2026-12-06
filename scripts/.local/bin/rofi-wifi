@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+
+THEME_ARG=()
+for f in "$HOME/.config/rofi/tui-menu.rasi" "$HOME/.config/rofi/clipboard.rasi" "$HOME/.config/rofi/power.rasi" "$HOME/.config/rofi/config.rasi"; do
+    [ -f "$f" ] && THEME_ARG=(-theme "$f") && break
+done
+
+STATE=$(nmcli -fields WIFI g | sed -n '2p' | xargs)
+TOGGLE="    Enable Wi-Fi"
+[ "$STATE" = "enabled" ] && TOGGLE="    Disable Wi-Fi"
+
+LIST=$(nmcli --fields "SECURITY,SSID,BARS" device wifi list | sed 1d | grep -v '^--' | awk -F'  +' '{printf "%-28s %s (%s)\n", $2, $3, $1}')
+
+CHOICE=$(printf "%s\n%s" "$TOGGLE" "$LIST" | rofi -dmenu -modi "" -i "${THEME_ARG[@]}" -p "$ WI-FI > " -theme-str 'configuration { show-icons: false; } window {width: 42%;} listview {lines: 10;}')
+[ -z "$CHOICE" ] && exit 0
+
+if [[ "$CHOICE" == *"Disable Wi-Fi"* ]]; then
+    nmcli radio wifi off && notify-send -u low "Wi-Fi" "Disabled"
+elif [[ "$CHOICE" == *"Enable Wi-Fi"* ]]; then
+    nmcli radio wifi on && notify-send -u low "Wi-Fi" "Enabled"
+else
+    SSID=$(echo "$CHOICE" | sed -E 's/[[:space:]]+[▂▄▆█_].*//' | xargs)
+    if nmcli -g NAME connection show | grep -Fxq "$SSID"; then
+        nmcli connection up "$SSID" && notify-send -u low "Wi-Fi" "Connected to $SSID"
+    else
+        PASS=$(rofi -dmenu -modi "" -password "${THEME_ARG[@]}" -p "Password ($SSID): " -theme-str 'configuration { show-icons: false; } window {width: 35%;} listview {lines: 0;}')
+        [ -n "$PASS" ] && nmcli device wifi connect "$SSID" password "$PASS" && notify-send -u low "Wi-Fi" "Connected to $SSID"
+    fi
+fi

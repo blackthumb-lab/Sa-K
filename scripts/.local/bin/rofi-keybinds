@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+
+CACHE="$HOME/.cache/rofi-keybinds.txt"
+mkdir -p "$HOME/.cache"
+
+if [ ! -f "$CACHE" ]; then
+    cat << 'LIST' > "$CACHE"
+[APPS & MENUS]
+Super + D               Rofi App Launcher
+Super + Space           Rofi TUI Menu (btop, rmpc, sys-optimize)
+Super + /               Searchable Keybind Cheat-Sheet
+Super + Q               Open Kitty Terminal
+Super + E               Open Dolphin File Manager
+Super + Shift + V       Rofi Clipboard History
+Super + X               Rofi Power Menu
+Print                   Rofi Screenshot Menu
+Super + O               Instant Region Screenshot (Copy & Save)
+Super + P               Live Screen Color Picker (#HEX)
+
+[SCRATCHPADS & OVERVIEWS]
+Super + ~               Drop-Down Terminal (Pyprland)
+Super + Shift + M       Drop-Down rmpc Music Player + Lyrics
+Super + I               Drop-Down Offline AI (Qwen 2.5 3B)
+Super + Tab             Window Expose Overview (Pyprland)
+Super + S               Toggle Magic Scratchpad Workspace
+Super + Shift + S       Send Window to Magic Scratchpad
+
+[WORKSPACES & PER-WORKSPACE LAYOUTS]
+Super + [1-9]           Switch to Workspace 1-9
+Super + Shift + [1-9]   Move Window to Workspace 1-9
+Super + Scroll          Scroll Through Active Workspaces
+Super + Shift + Scroll  Scroll Through Infinite Dynamic Workspaces
+Super + L               Cycle & Save Per-Workspace Tiling Layout
+Super + J               Adaptive Layout Action (Split / Master / Col)
+Super + V               Toggle Single Window Floating / Tiled
+
+[2D INFINITE CANVAS (infinite-v2)]
+Super + Shift + D       Toggle All Windows: 2D Canvas / Tiled
+Super + Alt + Mouse     Pan Entire 2D Infinite Canvas
+Super + Arrows          Jump & Center Camera on Next Window
+Super + Shift + Arrows  Move Floating Window
+Super + Ctrl + Arrows   Resize Floating Window
+Super + Left-Click      Drag Window
+Super + Right-Click     Resize Window
+
+[SYSTEM, DISPLAY & GAMING]
+Super + G               Toggle Game Mode (Max FPS / Pause BG)
+Super + N               Toggle Night Light (hyprsunset 4200K)
+Super + W               Rofi Wallpaper Picker + Auto-Theme Sync
+Super + A               ASCII Wallpaper Generator
+Super + R               Reload Top Waybar & Floating Lyrics Bar
+Super + C               Close Active Window
+Super + M               Exit Hyprland Session
+LIST
+fi
+
+rofi -dmenu -i -theme "$HOME/.config/rofi/config.rasi" -p "Keybinds" -theme-str 'window { width: 720px; } listview { lines: 16; }' < "$CACHE"

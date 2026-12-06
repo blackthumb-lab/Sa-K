@@ -1,0 +1,15 @@
+@import "style.css";
+
+window#waybar {
+    background: transparent;
+}
+
+#custom-desktop-lyrics {
+    padding: 4px 16px;
+}
+
+#custom-desktop-lyrics.hidden {
+    background: transparent;
+    border: none;
+    padding: 0;
+}

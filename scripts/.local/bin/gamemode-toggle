@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+STATE_FILE="/tmp/hypr-gamemode.on"
+
+if [ ! -f "$STATE_FILE" ]; then
+    touch "$STATE_FILE"
+    hyprctl --batch "\
+        keyword animations:enabled 0;\
+        keyword decoration:shadow:enabled 0;\
+        keyword decoration:blur:enabled 0;\
+        keyword general:gaps_in 0;\
+        keyword general:gaps_out 0;\
+        keyword general:border_size 1;\
+        keyword decoration:rounding 0" >/dev/null
+
+    pkill -x cava-bg 2>/dev/null
+    pkill -f "infinite_desktop_core.py" 2>/dev/null || true
+    pkill -f "waybar -c.*lyrics.jsonc" 2>/dev/null || true
+    pkill -x hyprlax 2>/dev/null
+    pkill -f "pypr" 2>/dev/null
+    awww clear 0d0d0d 2>/dev/null
+
+    notify-send -u low "GAME MODE: ON" "Compositor effects & background daemons paused"
+else
+    rm -f "$STATE_FILE"
+    hyprctl reload >/dev/null
+
+    nohup ~/.local/bin/wallpaper-restore >/dev/null 2>&1 & disown
+    nohup cava-bg >/dev/null 2>&1 & disown
+    nohup python3 /home/xander/.local/bin/infinite-v2/infinite_desktop_core.py 1.6 > /tmp/infinite-desktop.log 2>&1 & disown
+    nohup waybar -c /home/xander/.config/waybar/lyrics.jsonc -s /home/xander/.config/waybar/lyrics.css >/dev/null 2>&1 & disown
+    nohup pypr >/dev/null 2>&1 & disown
+
+    notify-send -u low "GAME MODE: OFF" "Desktop visuals, visualizer & pypr restored"
+fi

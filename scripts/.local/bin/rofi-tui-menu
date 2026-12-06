@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+MAP_FILE=$(mktemp)
+
+awk -F= '
+    BEGINFILE { name=""; exec=""; desc="" }
+    /^Name=/ && !name { name=$2 }
+    /^Comment=/ && !desc { desc=$2 }
+    /^Exec=/ && !exec { 
+        gsub(/ %.*$/, "", $2); 
+        exec=$2 
+    }
+    ENDFILE { if (name && exec) print name "  │  " desc "||" exec }
+' ~/.local/share/applications/*.desktop /usr/share/applications/*.desktop 2>/dev/null | sort -u > "$MAP_FILE"
+
+SELECTED=$(cut -d'|' -f1 "$MAP_FILE" | rofi -dmenu -modi "" -theme "$HOME/.config/rofi/config.rasi" -p "$ USER@ARCH:~/Apps$ ")
+
+if [ -n "$SELECTED" ]; then
+    CMD=$(grep -F "$SELECTED||" "$MAP_FILE" | head -n1 | cut -d'|' -f3)
+    rm -f "$MAP_FILE"
+    nohup $CMD >/dev/null 2>&1 &
+else
+    rm -f "$MAP_FILE"
+fi

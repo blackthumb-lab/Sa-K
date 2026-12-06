@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+while inotifywait -e close_write ~/.config/waypaper/config.ini; do
+    WALL=$(grep "^wallpaper =" ~/.config/waypaper/config.ini | cut -d'=' -f2- | xargs)
+    WALL="${WALL/#\~/$HOME}"
+    [ -f "$WALL" ] || continue
+
+    wal -i "$WALL" -n -q
+    for tty in /dev/pts/[0-9]*; do
+        [ -w "$tty" ] && cat ~/.cache/wal/sequences > "$tty" 2>/dev/null
+    done
+    touch ~/.config/rmpc/themes/ansi.ron
+done

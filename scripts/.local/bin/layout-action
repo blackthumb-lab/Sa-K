@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+STATE_FILE="$HOME/.config/hypr/modules/workspace_layouts.lua"
+WS_ID=$(hyprctl activeworkspace -j 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin).get('id',''))" 2>/dev/null)
+
+LAYOUT=""
+if [ -n "$WS_ID" ] && [ -f "$STATE_FILE" ]; then
+    LAYOUT=$(python3 -c 'import re,sys; m=re.search(rf"workspace\s*=\s*\"{sys.argv[2]}\",\s*layout\s*=\s*\"([^\"]+)\"", open(sys.argv[1]).read()); print(m.group(1) if m else "")' "$STATE_FILE" "$WS_ID")
+fi
+[ -z "$LAYOUT" ] && LAYOUT=$(grep -oP 'layout\s*=\s*"\K[^"]+' ~/.config/hypr/modules/layout.lua 2>/dev/null | head -n1)
+
+case "${LAYOUT:-dwindle}" in
+    scrolling) hyprctl dispatch 'hl.dsp.layout("colresize +conf")' >/dev/null ;;
+    master)    hyprctl dispatch 'hl.dsp.layout("swapwithmaster master")' >/dev/null ;;
+    *)         hyprctl dispatch 'hl.dsp.layout("togglesplit")' >/dev/null ;;
+esac

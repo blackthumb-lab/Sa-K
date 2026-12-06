@@ -1,0 +1,212 @@
+{
+    "layer": "top",
+    "width": 1920,
+    "spacing": 12,
+    "modules-left": [
+        "battery",
+        "backlight",
+        "mpd",
+        "pulseaudio",
+        "custom/layout",
+        "custom/recorder"
+
+    ],
+    "modules-center": [
+        "clock",
+        "hyprland/workspaces",
+        "clock#right"
+    ],
+    "modules-right": [
+        "network",
+        "idle_inhibitor",
+        "tray",
+        "bluetooth",
+        "cpu",
+        "memory",
+        "temperature"
+    ],
+    "clock": {
+        "format": "{:%a, %b %d}",
+        "tooltip-format": "<tt><small>{calendar}</small></tt>",
+        "calendar": {
+            "mode": "month",
+            "mode-mon-col": 3,
+            "weeks-pos": "left",
+            "on-scroll": 1,
+            "format": {
+                "months": "<span color='#eaeaea'><b>{}</b></span>",
+                "days": "<span color='#cdd6f4'>{}</span>",
+                "weeks": "<span color='#6c7086'>W{}</span>",
+                "weekdays": "<span color='#89dceb'><b>{}</b></span>",
+                "today": "<span color='#0d0d0d' background='#89dceb'><b><u>{}</u></b></span>"
+            }
+        },
+        "actions": {
+            "on-click-right": "mode",
+            "on-scroll-up": "shift_up",
+            "on-scroll-down": "shift_down"
+        }
+    },
+    "clock#right": {
+        "format": "{:%H:%M}"
+    },
+    "hyprland/workspaces": {
+        "format": "{icon}",
+        "format-icons": {
+            "1": "",
+            "2": "",
+            "3": "",
+            "4": "",
+            "5": "",
+            "6": "",
+            "7": "",
+            "8": "",
+            "9": "",
+            "10": ""
+        }
+    },
+    "battery": {
+        "interval": 30,
+        "format": "{icon} {capacity}%",
+        "format-icons": {
+            "default": [
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  "
+            ],
+            "charging": [
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  ",
+                "  "
+            ]
+        }
+    },
+    "backlight": {
+        "format": "{icon} {percent}%",
+        "format-icons": ["  ", "  ", "  "],
+        "on-scroll-up": "brightnessctl -e4 -n2 set 5%+",
+        "on-scroll-down": "brightnessctl -e4 -n2 set 5%-",
+        "tooltip-format": "Brightness: {percent}%"
+    },
+    "mpd": {
+        "format": " {artist} - {title}",
+        "format-paused": " {artist} - {title}",
+        "format-stopped": "",
+        "max-length": 55,
+        "on-click": "rmpc togglepause",
+        "on-scroll-up": "rmpc next",
+        "on-scroll-down": "rmpc prev",
+        "tooltip-format": "Title: {title}\nArtist: {artist}\nAlbum: {album}\nTime: {elapsedTime:%M:%S} ({stateIcon})",
+        "tooltip-format-disconnected": "MPD disconnected"
+    },
+        "custom/lyrics": {
+        "exec": "/home/xander/.config/waybar/scripts/live-lyrics.py",
+        "return-type": "json",
+        "interval": 1,
+        "max-length": 48,
+        "on-click": "rmpc togglepause"
+    },
+
+    "cpu": {
+        "interval": 3,
+        "format": "CPU {usage}%"
+    },
+    "memory": {
+        "interval": 5,
+        "format": "RAM {percentage}%"
+    },
+    "temperature": {
+        "interval": 5,
+        "critical-threshold": 85,
+        "format": "TEMP {temperatureC}C",
+        "format-critical": "HOT {temperatureC}C"
+    },
+        "custom/recorder": {
+        "exec": "pgrep -x wf-recorder >/dev/null && echo '{\"text\":\"   REC\",\"class\":\"recording\",\"tooltip\":\"Click to stop recording\"}' || echo '{\"text\":\"\",\"class\":\"idle\"}'",
+        "return-type": "json",
+        "interval": 1,
+        "on-click": "/home/xander/.local/bin/rofi-record"
+    },
+
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-bluetooth": " {volume}%",
+        "format-muted": "",
+        "format-icons": {
+            "headphone": "",
+            "hands-free": "  ",
+            "headset": "  ",
+            "phone": "",
+            "phone-muted": "",
+            "portable": "",
+            "car": "",
+            "default": [
+                "",
+                "  "
+            ]
+        },
+        "scroll-step": 1,
+        "on-click": "pavucontrol"
+    },
+    "tray": {
+        "icon-size": 16,
+        "spacing": 8
+    },
+    "idle_inhibitor": {
+        "format": "{icon}",
+        "format-icons": {
+            "activated": "[AWAKE]",
+            "deactivated": "[Zzz]"
+        },
+        "tooltip-format-activated": "Keep-Awake: ON (hypridle paused)",
+        "tooltip-format-deactivated": "Keep-Awake: OFF"
+    },
+        "custom/layout": {
+        "exec": "/home/xander/.config/waybar/scripts/layout-status.sh",
+        "return-type": "json",
+        "interval": 2,
+        "on-click": "/home/xander/.local/bin/layout-cycle",
+        "on-click-right": "/home/xander/.local/bin/gamemode-toggle"
+    },
+
+    "network": {
+        "interface": "wlan0",
+        "interval": 5,
+        "format": "{ifname}",
+        "format-wifi": "{essid} ({signalStrength}%) ",
+        "format-ethernet": "{ifname} ",
+        "format-disconnected": "   Off",
+        "tooltip-format": "{ifname}",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%) ",
+        "tooltip-format-ethernet": "{ifname} ",
+        "tooltip-format-disconnected": "Wi-Fi Disconnected (Click to open menu)",
+        "on-click": "/home/xander/.local/bin/rofi-wifi",
+        "max-length": 50
+    },
+    "bluetooth": {
+        "format": " {status}",
+        "format-connected": " {device_alias}",
+        "format-connected-battery": " {device_alias} {device_battery_percentage}%",
+        "tooltip-format": "{controller_alias}\t{controller_address}\n\n{num_connections} connected",
+        "tooltip-format-connected": "{controller_alias}\t{controller_address}\n\n{num_connections} connected\n\n{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}\t{device_address}",
+        "tooltip-format-enumerate-connected-battery": "{device_alias}\t{device_address}\t{device_battery_percentage}%",
+        "on-click": "/home/xander/.local/bin/rofi-bluetooth"
+    }
+}

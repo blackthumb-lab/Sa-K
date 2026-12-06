@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -e
+
+echo "==> 1. Verifying Hyprland Lua configs & reloading..."
+hyprctl reload >/dev/null 2>&1 || true
+
+echo "==> 2. Refreshing Rofi Keybind Cheat-Sheet & Font/Desktop caches..."
+rm -f ~/.cache/rofi-keybinds.txt
+fc-cache -f >/dev/null 2>&1
+update-desktop-database ~/.local/share/applications 2>/dev/null || true
+
+echo "==> 3. Reloading Pyprland scratchpads & Waybar..."
+pypr reload >/dev/null 2>&1 || true
+killall -SIGUSR2 waybar 2>/dev/null || true
+
+echo "==> 4. Unloading idle AI models from GTX 1050 VRAM & verifying services..."
+ollama ps 2>/dev/null | awk 'NR>1 {print $1}' | xargs -r -n1 ollama stop >/dev/null 2>&1 || true
+systemctl is-active --quiet throttled && echo "   [OK] throttled (CPU 45W/56W power limits)"
+systemctl is-active --quiet systemd-zram-setup@zram0.service && echo "   [OK] zram0 (zstd compressed swap)"
+systemctl is-active --quiet ollama && echo "   [OK] ollama (Vulkan GTX 1050 backend)"
+
+echo "==> 5. Cleaning orphaned packages, pacman cache & journal logs..."
+ORPHANS=$(pacman -Qdtq 2>/dev/null || true)
+[ -n "$ORPHANS" ] && sudo pacman -Rns --noconfirm $ORPHANS
+sudo paccache -rk2 >/dev/null 2>&1 || true
+sudo journalctl --vacuum-size=100M >/dev/null 2>&1
+
+echo "==> 6. Live Hardware & Memory Summary:"
+free -h | awk '/^Mem:/ {printf "   RAM:  %s used / %s total (%s available)\n", $3, $2, $7}'
+zramctl --noheadings --output NAME,ALGORITHM,DISKSIZE,DATA | awk '{printf "   ZRAM: %s (%s, %s max, %s used)\n", $1, $2, $3, $4}'
+nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total --format=csv,noheader 2>/dev/null | awk -F', ' '{printf "   GPU0: %s | %s | %s load | %s / %s VRAM\n", $1, $2, $3, $4, $5}'
+
+echo "==> Done! Everything is optimized and clean."

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+THEME_ARG=()
+for f in "$HOME/.config/rofi/tui-menu.rasi" "$HOME/.config/rofi/clipboard.rasi" "$HOME/.config/rofi/power.rasi" "$HOME/.config/rofi/config.rasi"; do
+    [ -f "$f" ] && THEME_ARG=(-theme "$f") && break
+done
+
+POWERED=$(bluetoothctl show | awk '/Powered:/ {print $2}')
+TOGGLE="    Turn Bluetooth On"
+[ "$POWERED" = "yes" ] && TOGGLE="    Turn Bluetooth Off"
+
+CONNECTED=$(bluetoothctl devices Connected | awk '{print $2}')
+MENU="$TOGGLE"
+while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    MAC="${line%% *}"
+    NAME="${line#* }"
+    ICON="  "
+    grep -Fxq "$MAC" <<< "$CONNECTED" && ICON="   [Connected]"
+    MENU+="\n$ICON  $NAME  ($MAC)"
+done < <(bluetoothctl devices | sed 's/^Device //')
+
+CHOICE=$(printf "%b" "$MENU" | rofi -dmenu -modi "" -i "${THEME_ARG[@]}" -p "$ BLUETOOTH > " -theme-str 'configuration { show-icons: false; } window {width: 42%;} listview {lines: 8;}')
+[ -z "$CHOICE" ] && exit 0
+
+if [[ "$CHOICE" == *"Turn Bluetooth Off"* ]]; then
+    bluetoothctl power off >/dev/null && notify-send -u low "Bluetooth" "Powered off"
+elif [[ "$CHOICE" == *"Turn Bluetooth On"* ]]; then
+    bluetoothctl power on >/dev/null && notify-send -u low "Bluetooth" "Powered on"
+else
+    MAC=$(echo "$CHOICE" | grep -oP '\(\K[0-9A-F:]+(?=\))')
+    if [[ "$CHOICE" == *"[Connected]"* ]]; then
+        bluetoothctl disconnect "$MAC" >/dev/null && notify-send -u low "Bluetooth" "Disconnected"
+    else
+        bluetoothctl connect "$MAC" >/dev/null && notify-send -u low "Bluetooth" "Connected"
+    fi
+fi

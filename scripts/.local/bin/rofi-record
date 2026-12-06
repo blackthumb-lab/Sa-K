@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+
+DIR="$HOME/Videos/Recordings"
+mkdir -p "$DIR"
+
+# Stop active recording cleanly with SIGINT so MP4 header finalizes properly
+if pgrep -x wf-recorder >/dev/null; then
+    pkill -SIGINT -x wf-recorder
+    notify-send -u normal -i video-x-generic "Screen Recording Saved" "Saved to ~/Videos/Recordings"
+    exit 0
+fi
+
+AUDIO_DEV=$(pactl get-default-sink 2>/dev/null).monitor
+
+CHOICE=$(printf "    Record Full Screen (No Audio)\n    Record Selected Area (No Audio)\n    Record Full Screen + Desktop Audio\n    Record Selected Area + Desktop Audio" | \
+    rofi -dmenu -i -theme "$HOME/.config/rofi/config.rasi" -p "Record")
+
+[ -z "$CHOICE" ] && exit 0
+
+# Auto-detect Intel UHD 630 VA-API hardware encoder (falls back to software x264 if unavailable)
+VA_ARGS=()
+if [ -e /dev/dri/renderD128 ] && vainfo --display drm --device /dev/dri/renderD128 2>/dev/null | grep -q "VAEntrypointEncSlice"; then
+    VA_ARGS=(-c h264_vaapi -d /dev/dri/renderD128 -p qp=22)
+fi
+
+FILE="$DIR/rec_$(date +%Y-%m-%d_%H-%M-%S).mp4"
+
+case "$CHOICE" in
+    *"Full Screen (No Audio)"*)
+        wf-recorder "${VA_ARGS[@]}" -f "$FILE" >/dev/null 2>&1 &
+        ;;
+    *"Selected Area (No Audio)"*)
+        GEOM=$(slurp) || exit 0
+        wf-recorder -g "$GEOM" "${VA_ARGS[@]}" -f "$FILE" >/dev/null 2>&1 &
+        ;;
+    *"Full Screen + Desktop Audio"*)
+        wf-recorder "${VA_ARGS[@]}" --audio="$AUDIO_DEV" -f "$FILE" >/dev/null 2>&1 &
+        ;;
+    *"Selected Area + Desktop Audio"*)
+        GEOM=$(slurp) || exit 0
+        wf-recorder -g "$GEOM" "${VA_ARGS[@]}" --audio="$AUDIO_DEV" -f "$FILE" >/dev/null 2>&1 &
+        ;;
+esac
+
+notify-send -u low -i media-record "Recording Started (VA-API)" "Press Super+Shift+R or click Waybar REC badge to stop"

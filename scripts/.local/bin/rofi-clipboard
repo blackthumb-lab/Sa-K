@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+CLEAR_OPT="[ Clear Clipboard History ]"
+LIST=$(cliphist list)
+
+[ -z "$LIST" ] && exit 0
+
+CHOICE=$(printf "%s\n%s" "$CLEAR_OPT" "$LIST" | rofi -dmenu -modi "" -theme "$HOME/.config/rofi/config.rasi" -p "$ USER@ARCH:~/Clipboard$ ")
+
+[ -z "$CHOICE" ] && exit 0
+
+if [ "$CHOICE" = "$CLEAR_OPT" ]; then
+    cliphist wipe
+    wl-copy -c
+    notify-send -u low "Clipboard" "Clipboard history cleared."
+else
+    echo "$CHOICE" | cliphist decode | wl-copy
+fi

@@ -1,0 +1,25 @@
+-- Auto-managed by Super + L (layout-cycle): persistent per-workspace layouts
+
+
+
+
+
+
+hl.workspace_rule({
+    workspace = "3",
+    layout = "dwindle",
+})
+
+
+
+
+
+hl.workspace_rule({
+    workspace    = "1",
+    layout = "scrolling",
+})
+
+hl.workspace_rule({
+    workspace    = "2",
+    layout = "dwindle",
+})

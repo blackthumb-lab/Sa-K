@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+STATE="/tmp/hyprsunset.warm"
+if [ ! -f "$STATE" ]; then
+    touch "$STATE"
+    hyprctl hyprsunset temperature 4200 >/dev/null 2>&1
+    notify-send -u low -t 1200 "NIGHT LIGHT" "Warm tint ON (4200K)"
+else
+    rm -f "$STATE"
+    hyprctl hyprsunset identity >/dev/null 2>&1
+    notify-send -u low -t 1200 "NIGHT LIGHT" "Daylight neutral (6500K)"
+fi

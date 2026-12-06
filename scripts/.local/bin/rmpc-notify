@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+TMP_DIR="/tmp/rmpc"
+mkdir -p "$TMP_DIR"
+ALBUM_ART_PATH="$TMP_DIR/notification_cover"
+DEFAULT_ALBUM_ART_PATH="$ALBUM_ART_PATH.jpg"
+
+# Save embedded album art of the currently playing song
+if ! rmpc albumart --output "$ALBUM_ART_PATH" 2>/dev/null; then
+    ALBUM_ART_PATH="$DEFAULT_ALBUM_ART_PATH"
+fi
+
+# Send notification (replaces previous song popup via synchronous stack tag)
+notify-send -u low -h string:x-dunst-stack-tag:rmpc-song -i "${ALBUM_ART_PATH}" "Now Playing" "$ARTIST - $TITLE"

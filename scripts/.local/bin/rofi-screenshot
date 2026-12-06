@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+DIR="$HOME/Pictures/Screenshots"
+mkdir -p "$DIR"
+FILE="$DIR/screenshot_$(date +'%Y-%m-%d_%H-%M-%S').png"
+
+OPT_AREA="Area (Copy & Save)"
+OPT_EDIT="Area (Annotate with Satty)"
+OPT_FULL="Fullscreen (Copy & Save)"
+
+CHOICE=$(printf "%s\n%s\n%s" "$OPT_AREA" "$OPT_EDIT" "$OPT_FULL" | rofi -dmenu -modi "" -theme "$HOME/.config/rofi/wallpaper.rasi" -theme-str 'configuration { show-icons: false; } window { width: 340px; height: 210px; } listview { lines: 3; }' -p "$ USER@ARCH:~/Screenshots$ ")
+
+[ -z "$CHOICE" ] && exit 0
+sleep 0.2
+
+case "$CHOICE" in
+    "$OPT_AREA")
+        GEOM=$(slurp) || exit 0
+        grim -g "$GEOM" "$FILE"
+        wl-copy < "$FILE"
+        notify-send -u low -i "$FILE" "Screenshot Saved" "Copied area to clipboard"
+        ;;
+    "$OPT_EDIT")
+        GEOM=$(slurp) || exit 0
+        grim -g "$GEOM" - | satty --filename - --output-filename "$FILE" --copy-command wl-copy
+        ;;
+    "$OPT_FULL")
+        grim "$FILE"
+        wl-copy < "$FILE"
+        notify-send -u low -i "$FILE" "Screenshot Saved" "Copied fullscreen to clipboard"
+        ;;
+esac

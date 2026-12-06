@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+
+LAST_WALL=""
+
+update_themes() {
+    WALL="$1" python3 - << 'PY'
+import os, re, subprocess
+
+wall = os.path.expanduser(os.environ.get("WALL", ""))
+if not os.path.isfile(wall):
+    exit(0)
+
+cmd = [
+    "magick", "-define", "jpeg:size=128x128", wall,
+    "-delete", "1--1", "-sample", "64x64!",
+    "-modulate", "115,160,100", "-colors", "8",
+    "-format", "%c", "histogram:info:"
+]
+hist = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+
+pairs = []
+for line in hist.splitlines():
+    m_cnt = re.match(r"\s*(\d+):", line)
+    m_hex = re.search(r"#([0-9A-Fa-f]{6})", line)
+    if m_cnt and m_hex:
+        h = m_hex.group(1)
+        r, g, b = int(h[:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+        lum = 0.299*r + 0.587*g + 0.114*b
+        if 45 < lum < 235:
+            pairs.append((int(m_cnt.group(1)), f"#{h}"))
+
+pairs.sort(reverse=True)
+if not pairs:
+    exit(0)
+
+it = iter(pairs)
+_, c1 = next(it)
+_, c2 = next(it, (0, c1))
+
+# 1. Update rmpc theme
+base_ron = os.path.expanduser("~/.config/rmpc/themes/base.ron")
+if os.path.isfile(base_ron):
+    ron = open(base_ron).read()
+    existing = list(dict.fromkeys(re.findall(r"#[0-9A-Fa-f]{6}", ron)))
+    it_old = iter(existing)
+    old1 = next(it_old, None)
+    old2 = next(it_old, old1)
+    if old1:
+        ron = ron.replace(old1, c1)
+    if old2 and old2 != old1:
+        ron = ron.replace(old2, c2)
+    with open(os.path.expanduser("~/.config/rmpc/themes/ansi.ron"), "w") as f:
+        f.write(ron)
+
+# 2. Write Kitty theme
+kitty_dir = os.path.expanduser("~/.config/kitty")
+if os.path.isdir(kitty_dir):
+    with open(os.path.join(kitty_dir, "wallpaper-theme.conf"), "w") as f:
+        f.write(f"""background #0d0d0d
+foreground #eaeaea
+cursor {c1}
+cursor_text_color #0d0d0d
+selection_foreground #0d0d0d
+selection_background {c1}
+active_tab_foreground #0d0d0d
+active_tab_background {c1}
+inactive_tab_foreground #888888
+inactive_tab_background #181818
+color4 {c1}
+color6 {c2}
+color12 {c1}
+color14 {c2}
+""")
+
+# 3. Write Waybar colors.css
+waybar_dir = os.path.expanduser("~/.config/waybar")
+if os.path.isdir(waybar_dir):
+    with open(os.path.join(waybar_dir, "colors.css"), "w") as f:
+        f.write(f"""@define-color accent1 {c1};
+@define-color accent2 {c2};
+@define-color bg rgba(13, 13, 13, 0.8);
+@define-color fg #eaeaea;
+""")
+
+# 4. Write Rofi colors.rasi
+rofi_dir = os.path.expanduser("~/.config/rofi")
+if os.path.isdir(rofi_dir):
+    with open(os.path.join(rofi_dir, "colors.rasi"), "w") as f:
+        f.write(f"""* {{
+    accent1: {c1};
+    accent2: {c2};
+    bg: rgba(13, 13, 13, 0.85);
+    fg: #eaeaea;
+}}
+""")
+
+# 5. Write Kvantum theme for Dolphin
+kv_dir = os.path.expanduser("~/.config/Kvantum/WallpaperSync")
+os.makedirs(kv_dir, exist_ok=True)
+with open(os.path.join(kv_dir, "WallpaperSync.kvconfig"), "w") as f:
+    f.write(f"""[%General]
+author=WallpaperSync
+comment=CLI wallpaper-selector style for Dolphin
+translucent_windows=true
+blurring=true
+contrast=1.00
+intensity=1.00
+saturation=1.00
+reduce_window_opacity=0
+reduce_menu_opacity=0
+group_toolbar_buttons=false
+
+[GeneralColors]
+window.color=#11111b
+base.color=#11111b
+alt.base.color=#161622
+button.color=#111115
+light.color=#313244
+mid.light.color=#252636
+dark.color=#0b0b12
+mid.color=#181825
+highlight.color=#313244
+inactive.highlight.color=#252636
+text.color=#eff2fa
+window.text.color=#eff2fa
+button.text.color=#eff2fa
+disabled.text.color=#6c7086
+tooltip.text.color=#eff2fa
+highlight.text.color={c1}
+link.color={c1}
+link.visited.color={c2}
+progress.indicator.text.color={c1}
+
+[Toolbar]
+inherits=PanelButtonCommand
+frame=false
+interior=false
+
+[MenuBar]
+inherits=PanelButtonCommand
+frame=false
+interior=false
+
+[Header]
+inherits=PanelButtonCommand
+frame=false
+interior=false
+""")
+
+base_svg = "/usr/share/Kvantum/KvArcDark/KvArcDark.svg"
+if os.path.isfile(base_svg):
+    svg = open(base_svg).read()
+    svg = re.sub(r"#5294e2", c1, svg, flags=re.I)
+    svg = re.sub(r"#4080fb", c2, svg, flags=re.I)
+    for elem in ("toolbar", "menubar", "header"):
+        svg = re.sub(rf'(<(?:g|rect|path)[^>]*id="{elem}[^"]*"[^>]*style="[^"]*)fill-opacity:[0-9.]+', r'\1fill-opacity:0', svg)
+        svg = re.sub(rf'(<(?:g|rect|path)[^>]*id="{elem}[^"]*"[^>]*style="[^"]*)stroke-opacity:[0-9.]+', r'\1stroke-opacity:0', svg)
+    with open(os.path.join(kv_dir, "WallpaperSync.svg"), "w") as f:
+        f.write(svg)
+
+# 6. Update Dunst notification accent colors
+dunstrc = os.path.expanduser("~/.config/dunst/dunstrc")
+if os.path.isfile(dunstrc):
+    d_txt = open(dunstrc).read()
+    d_txt = re.sub(r'(frame_color\s*=\s*")#[0-9a-fA-F]{6}(")', rf'\g<1>{c1}\g<2>', d_txt, count=1)
+    d_txt = re.sub(r'(highlight\s*=\s*")#[0-9a-fA-F]{6}(")', rf'\g<1>{c1}\g<2>', d_txt)
+    with open(dunstrc, "w") as f:
+        f.write(d_txt)
+
+# 7. Write Hyprlock colors & current wallpaper
+hypr_dir = os.path.expanduser("~/.config/hypr")
+if os.path.isdir(hypr_dir):
+    with open(os.path.join(hypr_dir, "hyprlock-colors.conf"), "w") as f:
+        f.write(f"""$wallpaper = {wall}
+$accent1 = rgb({c1.lstrip('#')})
+$accent2 = rgb({c2.lstrip('#')})
+""")
+
+# 8. Update cava-bg config.toml palette directly
+cb_conf = os.path.expanduser("~/.config/cava-bg/config.toml")
+if os.path.isfile(cb_conf):
+    def hex_to_norm(hx):
+        hx = hx.lstrip("#")
+        return f"[{int(hx[:2], 16)/255:.2f}, {int(hx[2:4], 16)/255:.2f}, {int(hx[4:6], 16)/255:.2f}, 1.0]"
+    n1, n2 = hex_to_norm(c1), hex_to_norm(c2)
+    cb_txt = open(cb_conf).read()
+    cb_txt = re.sub(r'(\[audio\.bar_color\]\s*hex\s*=\s*")#[0-9a-fA-F]{6}(")', rf'\g<1>{c1}\g<2>', cb_txt)
+    start = cb_txt.find("palette = [")
+    end = cb_txt.find("gradient_direction", start)
+    if start != -1 and end != -1:
+        new_pal = f"palette = [\n    {n1},\n    {n2},\n    {n1},\n    {n2},\n]\n"
+        cb_txt = cb_txt[:start] + new_pal + cb_txt[end:]
+    with open(cb_conf, "w") as f:
+        f.write(cb_txt)
+PY
+    touch ~/.config/rmpc/config.ron
+    pkill -USR1 kitty 2>/dev/null
+    pkill -USR2 waybar 2>/dev/null
+    dunstctl reload 2>/dev/null
+    pkill -x cava-bg 2>/dev/null
+    nohup cava-bg >/dev/null 2>&1 & disown
+}
+
+sync_now() {
+    CURR_WALL=$(grep -oP '^path\s*=\s*"\K[^"]+' ~/.config/hyprlax/hyprlax.toml 2>/dev/null | head -n 1)
+    CURR_WALL="${CURR_WALL/#\~/$HOME}"
+    if [ -n "$CURR_WALL" ] && [ "$CURR_WALL" != "$LAST_WALL" ] && [ -f "$CURR_WALL" ]; then
+        update_themes "$CURR_WALL"
+        LAST_WALL="$CURR_WALL"
+    fi
+}
+
+sync_now
+while inotifywait -q -e close_write,moved_to,create ~/.config/hyprlax/ >/dev/null 2>&1; do
+    sync_now
+done
+/home/xander/.local/bin/hyprlock-glitch >/dev/null 2>&1 &

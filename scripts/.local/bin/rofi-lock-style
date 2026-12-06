@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+CFG="$HOME/.config/hypr/hyprlock-glitch.conf"
+
+CHOICE=$(printf "    Preset: Balanced CRT Glitch (Default)\n    Preset: Heavy Corruption (80 Slices + Max RGB)\n    Preset: Subtle Glitch (Low Tears, No Scanlines)\n    Preset: Clean Wallpaper (Zero Glitch)\n    Re-Roll Random Glitch Pattern\n    Edit Lock Screen Config (nvim)" | \
+    rofi -dmenu -i -theme "$HOME/.config/rofi/config.rasi" -p "Lock Style")
+
+[ -z "$CHOICE" ] && exit 0
+
+case "$CHOICE" in
+    *"Balanced CRT Glitch"*)
+        sed -i 's/^glitch_slices.*/glitch_slices = 42/; s/^rgb_shift.*/rgb_shift     = 18/; s/^scanlines.*/scanlines     = true/; s/^random_seed.*/random_seed   = false/' "$CFG"
+        ;;
+    *"Heavy Corruption"*)
+        sed -i 's/^glitch_slices.*/glitch_slices = 85/; s/^rgb_shift.*/rgb_shift     = 34/; s/^scanlines.*/scanlines     = true/; s/^random_seed.*/random_seed   = true/' "$CFG"
+        ;;
+    *"Subtle Glitch"*)
+        sed -i 's/^glitch_slices.*/glitch_slices = 14/; s/^rgb_shift.*/rgb_shift     = 8/; s/^scanlines.*/scanlines     = false/; s/^random_seed.*/random_seed   = false/' "$CFG"
+        ;;
+    *"Clean Wallpaper"*)
+        sed -i 's/^glitch_slices.*/glitch_slices = 0/; s/^rgb_shift.*/rgb_shift     = 0/; s/^scanlines.*/scanlines     = false/' "$CFG"
+        ;;
+    *"Re-Roll Random"*)
+        sed -i 's/^random_seed.*/random_seed   = true/' "$CFG"
+        ;;
+    *"Edit Lock Screen Config"*)
+        kitty -e bash -c "nvim '$CFG'; ~/.local/bin/hyprlock-glitch"
+        exit 0
+        ;;
+esac
+
+~/.local/bin/hyprlock-glitch
+notify-send -u low "Lock Screen Updated" "Run hyprlock to preview"
