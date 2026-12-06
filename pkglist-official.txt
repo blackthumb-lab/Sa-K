@@ -26,6 +26,7 @@ flatpak
 fzf
 gamemode
 git
+github-cli
 greetd
 greetd-tuigreet
 grim
