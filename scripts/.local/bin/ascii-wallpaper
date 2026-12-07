@@ -45,15 +45,16 @@ if [[ "${SRC,,}" == *.gif ]]; then
         notify-send -u low "ASCII Wallpaper" "Rendering animated ASCII GIF (cached for future toggles)..."
         SRC="$SRC" OUT="$OUT_GIF" python3 - << 'PY'
 import os
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter, ImageSequence
 
 src = os.environ["SRC"]
 out = os.environ["OUT"]
 
 W, H = 1280, 720
-cell_w, cell_h = 6, 10
+cell_w, cell_h = 8, 12
 cols, rows = W // cell_w, H // cell_h
-ramp = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+ramp = " .:-=+*#%@"
 
 font = None
 for fp in (
@@ -62,27 +63,32 @@ for fp in (
     "/usr/share/fonts/noto/NotoSansMono-Bold.ttf",
 ):
     if os.path.isfile(fp):
-        font = ImageFont.truetype(fp, 10)
+        font = ImageFont.truetype(fp, 11)
         break
 if font is None:
     font = ImageFont.load_default()
 
-glyphs = []
-for ch in ramp:
+# Pre-render 10 glyph masks as (N, cell_h, cell_w) float32 array in [0, 1]
+glyph_arr = np.zeros((len(ramp), cell_h, cell_w), dtype=np.float32)
+for i, ch in enumerate(ramp):
     g = Image.new("L", (cell_w, cell_h), 0)
     ImageDraw.Draw(g).text((0, 0), ch, fill=255, font=font)
-    glyphs.append(g)
+    glyph_arr[i] = np.asarray(g, dtype=np.float32) / 255.0
 
 n_ramp = len(ramp) - 1
 im_src = Image.open(src)
 frames = []
 durations = []
 
-for fr in ImageSequence.Iterator(im_src):
-    durations.append(fr.info.get("duration", 60))
+# Sample every 2nd frame if >60 frames so huge GIFs finish in ~1s while staying smooth
+all_frames = list(ImageSequence.Iterator(im_src))
+step = 2 if len(all_frames) > 60 else 1
+
+for fr in all_frames[::step]:
+    durations.append(fr.info.get("duration", 50) * step)
     im = fr.convert("RGB")
-    im = ImageEnhance.Color(im).enhance(1.5)
-    im = ImageEnhance.Contrast(im).enhance(1.4)
+    im = ImageEnhance.Color(im).enhance(1.6)
+    im = ImageEnhance.Contrast(im).enhance(1.5)
 
     target_ratio = W / H
     src_ratio = im.width / im.height
@@ -95,22 +101,21 @@ for fr in ImageSequence.Iterator(im_src):
         top = (im.height - new_h) // 2
         im = im.crop((0, top, im.width, top + new_h))
 
-    im = im.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.UnsharpMask(radius=1.2, percent=150, threshold=2))
+    im = im.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.UnsharpMask(radius=1.2, percent=160, threshold=2))
     small = im.resize((cols, rows), Image.Resampling.BILINEAR)
-    gray = small.convert("L")
 
-    canvas = Image.new("RGB", (W, H), (10, 10, 14))
-    px_rgb = small.load()
-    px_lum = gray.load()
+    rgb = np.asarray(small, dtype=np.float32)          # (rows, cols, 3)
+    lum = np.asarray(small.convert("L"), dtype=np.float32)
+    idx = np.clip((lum / 255.0 * n_ramp).astype(np.int32), 0, n_ramp)
+    idx[lum < 10] = 0
 
-    for y in range(rows):
-        py = y * cell_h
-        for x in range(cols):
-            lum = px_lum[x, y]
-            if lum < 8:
-                continue
-            canvas.paste(px_rgb[x, y], (x * cell_w, py), glyphs[int((lum / 255.0) * n_ramp)])
-    frames.append(canvas.quantize(colors=64, method=Image.Quantize.FASTOCTREE))
+    # Vectorized glyph lookup & RGB color multiplication: (rows, cols, cell_h, cell_w, 3)
+    masks = glyph_arr[idx][..., None]                  # (rows, cols, cell_h, cell_w, 1)
+    out_grid = (masks * rgb[:, :, None, None, :]).astype(np.uint8)
+    out_img = out_grid.transpose(0, 2, 1, 3, 4).reshape(H, W, 3)
+
+    pil_fr = Image.fromarray(out_img, "RGB").quantize(colors=64, method=Image.Quantize.FASTOCTREE)
+    frames.append(pil_fr)
 
 if frames:
     tmp_out = out + ".tmp.gif"
