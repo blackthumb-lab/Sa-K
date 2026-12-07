@@ -1,33 +1,13 @@
 #!/usr/bin/env bash
 
-OUT_PNG="$HOME/Pictures/wallpapers/ascii-current.png"
-THUMB_DIR="$HOME/.cache/wall-thumbs"
+OUT="$HOME/Pictures/wallpapers/ascii-current.png"
 CACHE="$HOME/.cache/last-original-wall"
-mkdir -p "$HOME/.cache" "$THUMB_DIR"
-
-CURR=$(grep -oP '^path\s*=\s*"\K[^"]+' ~/.config/hyprlax/hyprlax.toml 2>/dev/null | head -n 1)
-
-# Toggle back to original wallpaper if ASCII mode is currently active
-if [[ "$CURR" == "$OUT_PNG" || "$CURR" == *_ascii.gif ]] && [ -f "$CACHE" ]; then
-    ORIG=$(cat "$CACHE")
-    if [ -f "$ORIG" ]; then
-        sed -i "s|^path = .*|path = \"$ORIG\"|" ~/.config/hyprlax/hyprlax.toml
-        if [[ "${ORIG,,}" == *.gif ]]; then
-            pkill -x hyprlax 2>/dev/null || true
-            pgrep -x awww-daemon >/dev/null || { nohup awww-daemon >/dev/null 2>&1 & disown; sleep 0.2; }
-            awww img "$ORIG" --transition-type none
-        else
-            pkill -x awww-daemon 2>/dev/null || true
-            pkill -x hyprlax 2>/dev/null || true
-            nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
-        fi
-        exit 0
-    fi
-fi
+mkdir -p "$HOME/.cache"
 
 SRC="$1"
 if [ -z "$SRC" ]; then
-    if [ -f "$CURR" ]; then
+    CURR=$(grep -oP '^path\s*=\s*"\K[^"]+' ~/.config/hyprlax/hyprlax.toml 2>/dev/null | head -n 1)
+    if [ "$CURR" != "$OUT" ] && [ -f "$CURR" ]; then
         SRC="$CURR"
     elif [ -f "$CACHE" ]; then
         SRC=$(cat "$CACHE")
@@ -35,101 +15,15 @@ if [ -z "$SRC" ]; then
 fi
 
 [ ! -f "$SRC" ] && echo "Wallpaper not found: $SRC" && exit 1
-echo "$SRC" > "$CACHE"
 
 if [[ "${SRC,,}" == *.gif ]]; then
-    BNAME=$(basename "$SRC")
-    OUT_GIF="$THUMB_DIR/${BNAME}_ascii.gif"
+    notify-send -u low "ASCII Wallpaper" "GIFs are skipped — select a static wallpaper first"
+    exit 0
+fi
 
-    if [ ! -f "$OUT_GIF" ]; then
-        notify-send -u low "ASCII Wallpaper" "Rendering animated ASCII GIF (cached for future toggles)..."
-        SRC="$SRC" OUT="$OUT_GIF" python3 - << 'PY'
-import os
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter, ImageSequence
+echo "$SRC" > "$CACHE"
 
-src = os.environ["SRC"]
-out = os.environ["OUT"]
-
-W, H = 1280, 720
-cell_w, cell_h = 8, 12
-cols, rows = W // cell_w, H // cell_h
-ramp = " .:-=+*#%@"
-
-font = None
-for fp in (
-    "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf",
-    "/usr/share/fonts/TTF/DejaVuSansMono-Bold.ttf",
-    "/usr/share/fonts/noto/NotoSansMono-Bold.ttf",
-):
-    if os.path.isfile(fp):
-        font = ImageFont.truetype(fp, 11)
-        break
-if font is None:
-    font = ImageFont.load_default()
-
-# Pre-render 10 glyph masks as (N, cell_h, cell_w) float32 array in [0, 1]
-glyph_arr = np.zeros((len(ramp), cell_h, cell_w), dtype=np.float32)
-for i, ch in enumerate(ramp):
-    g = Image.new("L", (cell_w, cell_h), 0)
-    ImageDraw.Draw(g).text((0, 0), ch, fill=255, font=font)
-    glyph_arr[i] = np.asarray(g, dtype=np.float32) / 255.0
-
-n_ramp = len(ramp) - 1
-im_src = Image.open(src)
-frames = []
-durations = []
-
-# Sample every 2nd frame if >60 frames so huge GIFs finish in ~1s while staying smooth
-all_frames = list(ImageSequence.Iterator(im_src))
-step = 2 if len(all_frames) > 60 else 1
-
-for fr in all_frames[::step]:
-    durations.append(fr.info.get("duration", 50) * step)
-    im = fr.convert("RGB")
-    im = ImageEnhance.Color(im).enhance(1.6)
-    im = ImageEnhance.Contrast(im).enhance(1.5)
-
-    target_ratio = W / H
-    src_ratio = im.width / im.height
-    if src_ratio > target_ratio:
-        new_w = int(im.height * target_ratio)
-        left = (im.width - new_w) // 2
-        im = im.crop((left, 0, left + new_w, im.height))
-    else:
-        new_h = int(im.width / target_ratio)
-        top = (im.height - new_h) // 2
-        im = im.crop((0, top, im.width, top + new_h))
-
-    im = im.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.UnsharpMask(radius=1.2, percent=160, threshold=2))
-    small = im.resize((cols, rows), Image.Resampling.BILINEAR)
-
-    rgb = np.asarray(small, dtype=np.float32)          # (rows, cols, 3)
-    lum = np.asarray(small.convert("L"), dtype=np.float32)
-    idx = np.clip((lum / 255.0 * n_ramp).astype(np.int32), 0, n_ramp)
-    idx[lum < 10] = 0
-
-    # Vectorized glyph lookup & RGB color multiplication: (rows, cols, cell_h, cell_w, 3)
-    masks = glyph_arr[idx][..., None]                  # (rows, cols, cell_h, cell_w, 1)
-    out_grid = (masks * rgb[:, :, None, None, :]).astype(np.uint8)
-    out_img = out_grid.transpose(0, 2, 1, 3, 4).reshape(H, W, 3)
-
-    pil_fr = Image.fromarray(out_img, "RGB").quantize(colors=64, method=Image.Quantize.FASTOCTREE)
-    frames.append(pil_fr)
-
-if frames:
-    tmp_out = out + ".tmp.gif"
-    frames[0].save(tmp_out, save_all=True, append_images=frames[1:], loop=0, duration=durations, optimize=False)
-    os.replace(tmp_out, out)
-PY
-    fi
-
-    sed -i "s|^path = .*|path = \"$OUT_GIF\"|" ~/.config/hyprlax/hyprlax.toml
-    pkill -x hyprlax 2>/dev/null || true
-    pgrep -x awww-daemon >/dev/null || { nohup awww-daemon >/dev/null 2>&1 & disown; sleep 0.2; }
-    awww img "$OUT_GIF" --transition-type none
-else
-    SRC="$SRC" OUT="$OUT_PNG" python3 - << 'PY'
+SRC="$SRC" OUT="$OUT" python3 - << 'PY'
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter
 
@@ -196,8 +90,7 @@ canvas.save(tmp_out, "PNG", compress_level=1)
 os.replace(tmp_out, out)
 PY
 
-    sed -i "s|^path = .*|path = \"$OUT_PNG\"|" ~/.config/hyprlax/hyprlax.toml
-    pkill -x awww-daemon 2>/dev/null || true
-    pkill -x hyprlax 2>/dev/null || true
-    nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
-fi
+sed -i "s|^path = .*|path = \"$OUT\"|" ~/.config/hyprlax/hyprlax.toml
+pkill -x hyprlax 2>/dev/null
+nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+pkill -x awww-daemon 2>/dev/null
