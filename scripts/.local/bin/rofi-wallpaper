@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 
 WALL_DIR="$HOME/Pictures/wallpapers"
-
 CHOICE=$(ls "$WALL_DIR" | grep -iE "\.(jpg|jpeg|png|webp|gif)$" | rofi -dmenu -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
-
 [ -z "$CHOICE" ] && exit 0
 
 CHOICE=$(echo "$CHOICE" | xargs)
@@ -13,15 +11,21 @@ mkdir -p "$HOME/.cache"
 echo "$TARGET_IMAGE" > "$HOME/.cache/last-original-wall"
 sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
 
+COLOR_SRC="$TARGET_IMAGE"
+
 if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
-    pkill -x hyprlax 2>/dev/null
-    pgrep -x awww-daemon >/dev/null || { nohup awww-daemon >/dev/null 2>&1 & disown; sleep 0.25; }
-    awww img "$TARGET_IMAGE" --transition-type fade --transition-duration 0.2
+    pkill -x hyprlax 2>/dev/null || true
+    pgrep -x awww-daemon >/dev/null || { nohup awww-daemon >/dev/null 2>&1 & disown; sleep 0.15; }
+    awww img "$TARGET_IMAGE" --transition-type fade --transition-duration 0.2 &
+
+    # Extract only Frame 0 into RAM (/dev/shm) in ~15ms so matugen & hyprlock-glitch never decode all GIF frames
+    COLOR_SRC="/dev/shm/wall-frame0.png"
+    python3 -c 'import sys; from PIL import Image; im=Image.open(sys.argv[1]); im.seek(0); im.convert("RGB").save(sys.argv[2], "PNG", compress_level=1)' "$TARGET_IMAGE" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
 else
-    pkill -x hyprlax 2>/dev/null
+    pkill -x hyprlax 2>/dev/null || true
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
-    pkill -x awww-daemon 2>/dev/null
+    pkill -x awww-daemon 2>/dev/null || true
 fi
 
-command -v matugen >/dev/null 2>&1 && nohup matugen image "$TARGET_IMAGE" >/dev/null 2>&1 &
-/home/xander/.local/bin/hyprlock-glitch >/dev/null 2>&1 &
+command -v matugen >/dev/null 2>&1 && nohup matugen image "$COLOR_SRC" >/dev/null 2>&1 &
+nohup /home/xander/.local/bin/hyprlock-glitch "$COLOR_SRC" >/dev/null 2>&1 &

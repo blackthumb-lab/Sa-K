@@ -4,7 +4,13 @@ while inotifywait -e close_write ~/.config/waypaper/config.ini; do
     WALL="${WALL/#\~/$HOME}"
     [ -f "$WALL" ] || continue
 
-    wal -i "$WALL" -n -q
+    SRC="$WALL"
+    if [[ "${WALL,,}" == *.gif ]]; then
+        SRC="/dev/shm/wal-frame0.png"
+        python3 -c 'import sys; from PIL import Image; im=Image.open(sys.argv[1]); im.seek(0); im.convert("RGB").save(sys.argv[2], "PNG", compress_level=1)' "$WALL" "$SRC" 2>/dev/null || SRC="$WALL"
+    fi
+
+    wal -i "$SRC" -n -q
     for tty in /dev/pts/[0-9]*; do
         [ -w "$tty" ] && cat ~/.cache/wal/sequences > "$tty" 2>/dev/null
     done
