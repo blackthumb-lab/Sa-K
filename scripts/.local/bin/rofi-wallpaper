@@ -19,17 +19,22 @@ if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
         nohup awww-daemon >/dev/null 2>&1 & disown
         sleep 0.2
     fi
-    # Run synchronously (no trailing &) so awww-daemon locks onto the new GIF cleanly without racing
-    awww img "$TARGET_IMAGE" --transition-type simple --transition-step 90 --transition-duration 0.15
 
-    # Extract Frame 0 into RAM (/dev/shm) for instant color extraction
+    # 1. Extract Frame 0 into RAM (/dev/shm) in ~15ms
     COLOR_SRC="/dev/shm/wall-frame0.png"
     python3 -c 'import sys; from PIL import Image; im=Image.open(sys.argv[1]); im.seek(0); im.convert("RGB").save(sys.argv[2], "PNG", compress_level=1)' "$TARGET_IMAGE" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
+
+    # 2. Display Frame 0 + apply matugen theme simultaneously so wallpaper & colors snap together
+    awww img "$COLOR_SRC" --transition-type none
+    command -v matugen >/dev/null 2>&1 && matugen image "$COLOR_SRC" >/dev/null 2>&1
+
+    # 3. Hand off the full multi-frame GIF animation seamlessly after the visual snap
+    nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
 else
     pkill -x hyprlax 2>/dev/null || true
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
     pkill -x awww-daemon 2>/dev/null || true
+    command -v matugen >/dev/null 2>&1 && nohup matugen image "$COLOR_SRC" >/dev/null 2>&1 &
 fi
 
-command -v matugen >/dev/null 2>&1 && nohup matugen image "$COLOR_SRC" >/dev/null 2>&1 &
 nohup /home/xander/.local/bin/hyprlock-glitch "$COLOR_SRC" >/dev/null 2>&1 &
