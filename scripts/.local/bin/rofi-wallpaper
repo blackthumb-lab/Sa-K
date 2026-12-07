@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 
 WALL_DIR="$HOME/Pictures/wallpapers"
+THUMB_DIR="$HOME/.cache/wall-thumbs"
 CHOICE=$(ls "$WALL_DIR" | grep -iE "\.(jpg|jpeg|png|webp|gif)$" | rofi -dmenu -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
 [ -z "$CHOICE" ] && exit 0
 
 CHOICE=$(echo "$CHOICE" | xargs)
 TARGET_IMAGE="$WALL_DIR/$CHOICE"
 
-mkdir -p "$HOME/.cache"
+mkdir -p "$HOME/.cache" "$THUMB_DIR"
 echo "$TARGET_IMAGE" > "$HOME/.cache/last-original-wall"
 sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
 
@@ -20,13 +21,29 @@ if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
         sleep 0.2
     fi
 
-    # Extract tiny 128x72 Frame-0 color sample into RAM (/dev/shm) so matugen runs in ~15ms
-    COLOR_SRC="/dev/shm/wall-color-tiny.png"
-    python3 -c 'import sys; from PIL import Image; im=Image.open(sys.argv[1]); im.seek(0); im.convert("RGB").resize((128, 72)).save(sys.argv[2], "PNG")' "$TARGET_IMAGE" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
+    # 1. Use cached Frame-0 PNG (or extract once in ~15ms)
+    FRAME0="$THUMB_DIR/${CHOICE}.png"
+    COLOR_SRC="$THUMB_DIR/${CHOICE}_tiny.png"
+    if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
+        python3 -c '
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1])
+im.seek(0)
+rgb = im.convert("RGB")
+rgb.save(sys.argv[2], "PNG", compress_level=1)
+rgb.resize((128, 72)).save(sys.argv[3], "PNG")
+' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
+    fi
 
-    # Start GIF + matugen in parallel so both land at the exact same instant
-    awww img "$TARGET_IMAGE" --transition-type simple --transition-step 90 --transition-duration 0.15 &
-    command -v matugen >/dev/null 2>&1 && matugen image "$COLOR_SRC" >/dev/null 2>&1 &
+    # 2. Render instant Frame-0 wallpaper FIRST so it never lags behind colors
+    [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none
+
+    # 3. Apply matugen colors immediately after wallpaper is visible
+    command -v matugen >/dev/null 2>&1 && matugen image "$COLOR_SRC" >/dev/null 2>&1
+
+    # 4. Seamlessly start full multi-frame GIF animation in background
+    nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
 else
     pkill -x hyprlax 2>/dev/null || true
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
