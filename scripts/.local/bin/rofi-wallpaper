@@ -13,15 +13,15 @@ echo "$TARGET_IMAGE" > "$HOME/.cache/last-original-wall"
 sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
 
 COLOR_SRC="$TARGET_IMAGE"
+CACHED_KITTY="$THUMB_DIR/${CHOICE}_kitty.conf"
 
 if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
     pkill -x hyprlax 2>/dev/null || true
     if ! pgrep -x awww-daemon >/dev/null; then
         nohup awww-daemon >/dev/null 2>&1 & disown
-        sleep 0.2
+        sleep 0.15
     fi
 
-    # 1. Use cached Frame-0 PNG (or extract once in ~15ms)
     FRAME0="$THUMB_DIR/${CHOICE}.png"
     COLOR_SRC="$THUMB_DIR/${CHOICE}_tiny.png"
     if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
@@ -32,23 +32,31 @@ im = Image.open(sys.argv[1])
 im.seek(0)
 rgb = im.convert("RGB")
 rgb.save(sys.argv[2], "PNG", compress_level=1)
-rgb.resize((128, 72)).save(sys.argv[3], "PNG")
+rgb.resize((96, 54)).save(sys.argv[3], "PNG")
 ' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
     fi
 
-    # 2. Render instant Frame-0 wallpaper FIRST so it never lags behind colors
+    # 1. Apply cached Kitty theme immediately if available (0ms), otherwise run matugen in parallel
+    if [ -f "$CACHED_KITTY" ]; then
+        cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
+        pkill -SIGUSR1 kitty 2>/dev/null &
+    else
+        (matugen image "$COLOR_SRC" >/dev/null 2>&1 && cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY") &
+    fi
+
+    # 2. Render instant Frame-0 PNG simultaneously, then swap to full GIF loop
     [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none
-
-    # 3. Apply matugen colors immediately after wallpaper is visible
-    command -v matugen >/dev/null 2>&1 && matugen image "$COLOR_SRC" >/dev/null 2>&1
-
-    # 4. Seamlessly start full multi-frame GIF animation in background
     nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
 else
     pkill -x hyprlax 2>/dev/null || true
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
     pkill -x awww-daemon 2>/dev/null || true
-    command -v matugen >/dev/null 2>&1 && nohup matugen image "$COLOR_SRC" >/dev/null 2>&1 &
+    if [ -f "$CACHED_KITTY" ]; then
+        cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
+        pkill -SIGUSR1 kitty 2>/dev/null &
+    else
+        (matugen image "$COLOR_SRC" >/dev/null 2>&1 && cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY") &
+    fi
 fi
 
 nohup /home/xander/.local/bin/hyprlock-glitch "$COLOR_SRC" >/dev/null 2>&1 &
