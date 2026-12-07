@@ -203,6 +203,15 @@ PY
 
 sync_now() {
     CURR_WALL=$(grep -oP '^path\s*=\s*"\K[^"]+' ~/.config/hyprlax/hyprlax.toml 2>/dev/null | head -n 1)
+    if [[ "${CURR_WALL,,}" == *.gif ]]; then
+        BNAME=$(basename "$CURR_WALL")
+        T_TINY="$HOME/.cache/wall-thumbs/${BNAME}_tiny.png"
+        if [ ! -f "$T_TINY" ]; then
+            mkdir -p "$HOME/.cache/wall-thumbs"
+            python3 -c 'import sys; from PIL import Image; im=Image.open(sys.argv[1]); im.seek(0); im.convert("RGB").resize((96,54)).save(sys.argv[2],"PNG")' "$CURR_WALL" "$T_TINY" 2>/dev/null || true
+        fi
+        [ -f "$T_TINY" ] && CURR_WALL="$T_TINY"
+    fi
     CURR_WALL="${CURR_WALL/#\~/$HOME}"
     if [ -n "$CURR_WALL" ] && [ "$CURR_WALL" != "$LAST_WALL" ] && [ -f "$CURR_WALL" ]; then
         update_themes "$CURR_WALL"

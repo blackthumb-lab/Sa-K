@@ -10,7 +10,6 @@ TARGET_IMAGE="$WALL_DIR/$CHOICE"
 
 mkdir -p "$HOME/.cache" "$THUMB_DIR"
 echo "$TARGET_IMAGE" > "$HOME/.cache/last-original-wall"
-sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
 
 COLOR_SRC="$TARGET_IMAGE"
 CACHED_KITTY="$THUMB_DIR/${CHOICE}_kitty.conf"
@@ -36,32 +35,32 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
 ' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
     fi
 
+    # 1. Paint Frame-0 wallpaper FIRST & wait 60ms for Wayland buffer commit
+    [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none
+    sleep 0.06
+
+    # 2. Now trigger hyprlax.toml (wakes rmpc-sync for Waybar/Hyprland/Rofi) + Kitty colors together
+    sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
     if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
         matugen image "$COLOR_SRC" >/dev/null 2>&1
         cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
     fi
-
     [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
-
-    # 1. Queue Frame-0 wallpaper on awww-daemon
-    [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none
-
-    # 2. Wait 80ms so awww-daemon commits its Wayland buffer on the exact same frame Kitty repaints
-    sleep 0.08
     pkill -SIGUSR1 kitty 2>/dev/null || true
 
-    # 3. Hand off full multi-frame GIF animation cleanly
+    # 3. Seamlessly start full multi-frame GIF animation
     nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
 else
     pkill -x hyprlax 2>/dev/null || true
+    nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+    pkill -x awww-daemon 2>/dev/null || true
+    sleep 0.06
+    sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
     if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
         matugen image "$COLOR_SRC" >/dev/null 2>&1
         cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
     fi
     [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
-    nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
-    pkill -x awww-daemon 2>/dev/null || true
-    sleep 0.08
     pkill -SIGUSR1 kitty 2>/dev/null || true
 fi
 
