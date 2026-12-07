@@ -19,7 +19,7 @@ if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
     pkill -x hyprlax 2>/dev/null || true
     if ! pgrep -x awww-daemon >/dev/null; then
         nohup awww-daemon >/dev/null 2>&1 & disown
-        sleep 0.15
+        sleep 0.2
     fi
 
     FRAME0="$THUMB_DIR/${CHOICE}.png"
@@ -41,11 +41,13 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
         cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
     fi
 
-    # 1. Stage cached Kitty theme file
     [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
 
-    # 2. Paint Frame-0 wallpaper AND signal Kitty synchronously back-to-back (<2ms apart)
+    # 1. Queue Frame-0 wallpaper on awww-daemon
     [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none
+
+    # 2. Wait 80ms so awww-daemon commits its Wayland buffer on the exact same frame Kitty repaints
+    sleep 0.08
     pkill -SIGUSR1 kitty 2>/dev/null || true
 
     # 3. Hand off full multi-frame GIF animation cleanly
@@ -59,6 +61,7 @@ else
     [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
     pkill -x awww-daemon 2>/dev/null || true
+    sleep 0.08
     pkill -SIGUSR1 kitty 2>/dev/null || true
 fi
 
