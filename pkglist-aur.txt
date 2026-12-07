@@ -16,6 +16,7 @@ pyprland
 python-imageio-ffmpeg
 python-pywal16
 python-screeninfo
+quickshell-git
 rmpc-git
 spotify
 sptlrx

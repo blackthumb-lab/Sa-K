@@ -64,6 +64,7 @@ mangohud
 matugen
 mesa
 mkinitcpio
+mpc
 mpd
 mpv
 mpvpaper
@@ -91,6 +92,7 @@ python-requests
 qt5-wayland
 qt6-wayland
 qt6ct
+quickshell-git
 reflector
 rmpc-git
 rofi
