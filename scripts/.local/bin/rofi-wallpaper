@@ -36,27 +36,30 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
 ' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
     fi
 
-    # 1. Apply cached Kitty theme immediately if available (0ms), otherwise run matugen in parallel
-    if [ -f "$CACHED_KITTY" ]; then
-        cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
-        pkill -SIGUSR1 kitty 2>/dev/null &
-    else
-        (matugen image "$COLOR_SRC" >/dev/null 2>&1 && cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY") &
+    if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
+        matugen image "$COLOR_SRC" >/dev/null 2>&1
+        cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
     fi
 
-    # 2. Render instant Frame-0 PNG simultaneously, then swap to full GIF loop
+    # 1. Stage cached Kitty theme file
+    [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
+
+    # 2. Paint Frame-0 wallpaper AND signal Kitty synchronously back-to-back (<2ms apart)
     [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none
+    pkill -SIGUSR1 kitty 2>/dev/null || true
+
+    # 3. Hand off full multi-frame GIF animation cleanly
     nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
 else
     pkill -x hyprlax 2>/dev/null || true
+    if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
+        matugen image "$COLOR_SRC" >/dev/null 2>&1
+        cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
+    fi
+    [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
     pkill -x awww-daemon 2>/dev/null || true
-    if [ -f "$CACHED_KITTY" ]; then
-        cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
-        pkill -SIGUSR1 kitty 2>/dev/null &
-    else
-        (matugen image "$COLOR_SRC" >/dev/null 2>&1 && cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY") &
-    fi
+    pkill -SIGUSR1 kitty 2>/dev/null || true
 fi
 
 nohup /home/xander/.local/bin/hyprlock-glitch "$COLOR_SRC" >/dev/null 2>&1 &
