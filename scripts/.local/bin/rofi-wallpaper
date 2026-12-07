@@ -15,10 +15,14 @@ COLOR_SRC="$TARGET_IMAGE"
 
 if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
     pkill -x hyprlax 2>/dev/null || true
-    pgrep -x awww-daemon >/dev/null || { nohup awww-daemon >/dev/null 2>&1 & disown; sleep 0.15; }
-    awww img "$TARGET_IMAGE" --transition-type fade --transition-duration 0.2 &
+    if ! pgrep -x awww-daemon >/dev/null; then
+        nohup awww-daemon >/dev/null 2>&1 & disown
+        sleep 0.2
+    fi
+    # Run synchronously (no trailing &) so awww-daemon locks onto the new GIF cleanly without racing
+    awww img "$TARGET_IMAGE" --transition-type simple --transition-step 90 --transition-duration 0.15
 
-    # Extract only Frame 0 into RAM (/dev/shm) in ~15ms so matugen & hyprlock-glitch never decode all GIF frames
+    # Extract Frame 0 into RAM (/dev/shm) for instant color extraction
     COLOR_SRC="/dev/shm/wall-frame0.png"
     python3 -c 'import sys; from PIL import Image; im=Image.open(sys.argv[1]); im.seek(0); im.convert("RGB").save(sys.argv[2], "PNG", compress_level=1)' "$TARGET_IMAGE" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
 else
