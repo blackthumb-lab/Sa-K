@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+command -v mpc >/dev/null 2>&1 || exit 0
+status=$(mpc status 2>/dev/null)
+echo "$status" | grep -qE "\[(playing|paused)\]" || { echo "[ AUDIO // IDLE ]"; exit 0; }
+
+state=$(echo "$status" | grep -oE "\[(playing|paused)\]" | tr '[:lower:]' '[:upper:]')
+track=$(mpc current -f "%artist% - %title%" 2>/dev/null | cut -c1-52)
+
+# Grab current synced lyric line from Waybar live-lyrics cache or LRC file if present
+lyric=""
+if [ -f /tmp/live-lyrics-current.txt ]; then
+    lyric=$(head -n1 /tmp/live-lyrics-current.txt | cut -c1-58)
+elif command -v sptlrx >/dev/null 2>&1; then
+    lyric=$(timeout 0.4s sptlrx --player mpd --pipe 2>/dev/null | tail -n1 | cut -c1-58)
+fi
+
+if [ -n "$lyric" ]; then
+    printf "%s %s\n♪ %s" "$state" "$track" "$lyric"
+else
+    printf "%s %s" "$state" "$track"
+fi
