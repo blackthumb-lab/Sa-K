@@ -376,5 +376,32 @@ if not os.path.isdir(os.path.join(anim_cache, "truth")) or not os.path.isdir(os.
                 crop = rgb.crop((cx, cy, cx + 227, cy + 304))
                 crop.save(os.path.join(sub, f"{idx:04d}.png"), "PNG", compress_level=1)
 
+out.extend([
+    "label {",
+    "    monitor =",
+    "    text = cmd[update:2000] /home/xander/.local/bin/hyprlock-sysinfo",
+    f"    color = {rgba_str(acc_hex, 0.95)}",
+    "    font_size = 13",
+    "    font_family = JetBrainsMono Nerd Font Bold",
+    "    text_align = center",
+    "    position = 0, 185",
+    "    halign = center",
+    "    valign = center",
+    "    zindex = 10",
+    "}",
+    "label {",
+    "    monitor =",
+    "    text = cmd[update:1000] /home/xander/.local/bin/hyprlock-nowplaying",
+    "    color = rgba(220, 238, 1, 0.95)",
+    "    font_size = 13",
+    "    font_family = JetBrainsMono Nerd Font Bold",
+    "    text_align = center",
+    "    position = 0, -165",
+    "    halign = center",
+    "    valign = center",
+    "    zindex = 10",
+    "}",
+])
+
 with open(conf_path, "w", encoding="utf-8") as f:
     f.write("\n".join(out) + "\n")

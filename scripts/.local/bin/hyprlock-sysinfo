@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 up=$(uptime -p 2>/dev/null | sed 's/^up //; s/ hours\?/h/; s/ minutes\?/m/; s/,//g')
 cpu=$(top -bn1 2>/dev/null | awk '/Cpu\(s\)/ {printf "%.0f", 100-$8}')
-temp=$(cat /sys/class/hwmon/hwmon*/temp1_input 2>/dev/null | awk '{if($1>20000 && $1<115000){printf "%.0f", $1/1000; exit}}')
+temp=""
+for h in /sys/class/hwmon/hwmon*; do
+    if [ "$(cat "$h/name" 2>/dev/null)" = "coretemp" ]; then
+        raw=$(cat "$h/temp1_input" 2>/dev/null)
+        [ -n "$raw" ] && temp=$((raw / 1000)) && break
+    fi
+done
 ram=$(free 2>/dev/null | awk '/Mem:/ {printf "%.0f", $3/$2*100}')
 bat=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1)
-printf "[ SYS // ARCH-HYPR • UP %s ]\nCPU %s%% (%s°C) • RAM %s%% • BAT %s%%" "${up:-0m}" "${cpu:-0}" "${temp:-45}" "${ram:-0}" "${bat:-100}"
+printf "[ SYS // ARCH-HYPR • UP %s ]\nCPU %s%% (%s°C) • RAM %s%% • BAT %s%%" "${up:-0m}" "${cpu:-0}" "${temp:-48}" "${ram:-0}" "${bat:-100}"
