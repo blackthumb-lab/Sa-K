@@ -35,29 +35,36 @@ ws_key = str(ws_id)
 cur_scale = state.get(ws_key, {}).get("scale", 1.0)
 orig_map = state.get(ws_key, {}).get("windows", {})
 
+# Re-sync unscaled base coordinates from live positions (preserves panning done while zoomed)
 for c in clients:
     addr = c["address"]
-    if addr not in orig_map or abs(cur_scale - 1.0) < 0.01:
+    if abs(cur_scale - 1.0) < 0.01 or addr not in orig_map:
         orig_map[addr] = {
             "x": c["at"][0],
             "y": c["at"][1],
             "w": c["size"][0],
             "h": c["size"][1],
         }
+    else:
+        orig_map[addr]["x"] = cx + (c["at"][0] - cx) / cur_scale
+        orig_map[addr]["y"] = cy + (c["at"][1] - cy) / cur_scale
 
 if mode == "in":
-    new_scale = min(1.6, round(cur_scale * 1.12, 3))
+    new_scale = min(1.75, round(cur_scale * 1.15, 3))
 elif mode == "out":
-    new_scale = max(0.35, round(cur_scale / 1.12, 3))
+    new_scale = max(0.25, round(cur_scale / 1.15, 3))
 else:
+    new_scale = 1.0
+
+if abs(new_scale - 1.0) < 0.06:
     new_scale = 1.0
 
 exprs = []
 for c in clients:
     addr = c["address"]
     o = orig_map[addr]
-    nw = max(180, int(round(o["w"] * new_scale)))
-    nh = max(120, int(round(o["h"] * new_scale)))
+    nw = max(140, int(round(o["w"] * new_scale)))
+    nh = max(95, int(round(o["h"] * new_scale)))
     nx = int(round(cx + (o["x"] - cx) * new_scale))
     ny = int(round(cy + (o["y"] - cy) * new_scale))
     exprs.append(resize_window_exact_lua(nw, nh, addr))

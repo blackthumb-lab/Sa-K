@@ -1,5 +1,15 @@
 {
-    "layer": "top",
+    
+    "custom/canvas": {
+        "exec": "python3 /home/xander/.local/bin/infinite-v2/canvas_bar.py",
+        "return-type": "json",
+        "interval": 1,
+        "on-click": "python3 /home/xander/.local/bin/infinite-v2/zoom_canvas.py reset",
+        "on-click-right": "python3 /home/xander/.local/bin/infinite-v2/floating_tile_toggle.py",
+        "on-scroll-up": "python3 /home/xander/.local/bin/infinite-v2/zoom_canvas.py in",
+        "on-scroll-down": "python3 /home/xander/.local/bin/infinite-v2/zoom_canvas.py out"
+    },
+"layer": "top",
     "width": 1920,
     "spacing": 12,
     "modules-left": [
@@ -14,6 +24,7 @@
     "modules-center": [
         "clock",
         "hyprland/workspaces",
+        "custom/canvas",
         "clock#right"
     ],
     "modules-right": [

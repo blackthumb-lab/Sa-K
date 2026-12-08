@@ -56,6 +56,9 @@ hl.bind(mainMod .. " + CTRL + down",   hl.dsp.exec_cmd("python3 " .. inf .. "res
 hl.bind(mainMod .. " + equal",         hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py in"),       { repeating = true })
 hl.bind(mainMod .. " + minus",         hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py out"),      { repeating = true })
 hl.bind(mainMod .. " + 0",             hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py reset"))
+hl.bind(mainMod .. " + CTRL + mouse_up",   hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py in"))
+hl.bind(mainMod .. " + CTRL + mouse_down", hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py out"))
+
 
 -- Layout-Adaptive Action (Adapts to active workspace's saved layout)
 hl.bind(mainMod .. " + J",         hl.dsp.exec_cmd(bin .. "layout-action"))
