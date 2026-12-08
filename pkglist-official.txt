@@ -67,6 +67,7 @@ mesa
 mkinitcpio
 mpc
 mpd
+mpd-mpris
 mpv
 mpvpaper
 nano
