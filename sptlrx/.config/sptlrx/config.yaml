@@ -1,0 +1,5 @@
+player: mpd
+host: lrclib
+mpd:
+  address: 127.0.0.1:6600
+  password: ""
