@@ -7,7 +7,7 @@ local function canvas_call(fn, ...)
     if hl.plugin and hl.plugin.canvas and hl.plugin.canvas[fn] then
         hl.plugin.canvas[fn](...)
     else
-        os.execute("hyprctl plugin load /home/xander/.local/lib/infinite-canvas.so >/dev/null 2>&1 &")
+        hl.dsp.exec_cmd("hyprctl plugin load /home/xander/.local/lib/infinite-canvas.so")()
     end
 end
 
@@ -70,8 +70,6 @@ hl.bind(mainMod .. " + CTRL + mouse_down", function() canvas_call("zoom_out") en
 
 
 -- GPU 2D Camera Zoom (Scroll) & Camera Pan (Super+Ctrl+Alt+Arrows)
-hl.bind(mainMod .. " + CTRL + mouse_up",          function() canvas_call("zoom_in") end)
-hl.bind(mainMod .. " + CTRL + mouse_down",        function() canvas_call("zoom_out") end)
 hl.bind(mainMod .. " + CTRL + ALT + left",        function() canvas_call("pan", 120, 0) end,  { repeating = true })
 hl.bind(mainMod .. " + CTRL + ALT + right",       function() canvas_call("pan", -120, 0) end, { repeating = true })
 hl.bind(mainMod .. " + CTRL + ALT + up",          function() canvas_call("pan", 0, 120) end,  { repeating = true })
