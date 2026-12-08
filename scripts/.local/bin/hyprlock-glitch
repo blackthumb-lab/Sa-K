@@ -317,7 +317,29 @@ for wname, wsize, wx, wy in [
     ("truth", 227, -678,  190),
     ("skull", 227, -678, -140),
 ]:
-    cur_p = f"/home/xander/.cache/hyprlock/anim/{wname}_cur.png"
+    cur_p = f"/home/xander/.cache/hyprlock/anim/{wname}
+label {
+    monitor =
+    text = cmd[update:2000] /home/xander/.local/bin/hyprlock-sysinfo
+    color = rgba(235, 240, 248, 0.92)
+    font_size = 13
+    font_family = JetBrainsMono Nerd Font Bold
+    text_align = center
+    position = 0, 185
+    halign = center
+    valign = center
+}
+label {
+    monitor =
+    text = cmd[update:1000] /home/xander/.local/bin/hyprlock-nowplaying
+    color = rgba(130, 220, 255, 0.95)
+    font_size = 13
+    font_family = JetBrainsMono Nerd Font Bold
+    text_align = center
+    position = 0, -165
+    halign = center
+    valign = center
+}_cur.png"
     if os.path.exists(cur_p):
         out.extend([
             "image {",
