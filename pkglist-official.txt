@@ -54,6 +54,7 @@ lib32-gamemode
 lib32-mangohud
 lib32-nvidia-580xx-utils
 libva-intel-driver
+libva-utils
 libvpl
 linecast
 linux
