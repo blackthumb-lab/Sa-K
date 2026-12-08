@@ -132,6 +132,7 @@
         "format": "RAM {percentage}%"
     },
     "temperature": {
+        "hwmon-path": "/sys/class/hwmon/hwmon5/temp1_input",
         "interval": 5,
         "critical-threshold": 85,
         "format": "TEMP {temperatureC}C",
