@@ -4,12 +4,15 @@
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/window/WindowEffectsController.hpp>
+#include <hyprland/src/desktop/state/WindowState.hpp>
+#include <hyprland/src/state/MonitorState.hpp>
 #include <hyprland/src/render/transformer/Transformer.hpp>
 #include <hyprland/src/render/transformer/TransformerList.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 
+#include <GLES3/gl32.h>
 #include <lua.hpp>
 #include <algorithm>
 #include <cmath>
@@ -26,7 +29,7 @@ static double g_curPanX     = 0.0;
 static double g_targetPanY  = 0.0;
 static double g_curPanY     = 0.0;
 
-static std::vector<SP<HOOK_CALLBACK_FN>> g_hooks;
+static std::vector<CHyprSignalListener> g_listeners;
 
 static void writeHudState() {
     std::ofstream out("/tmp/infinite-canvas-gpu.json");
@@ -95,7 +98,7 @@ namespace Render {
         }
 
         SWindowTransformBuffer transform(CRenderContext& ctx, const SWindowTransformBuffer& in, const SWindowTransformContext& context) override {
-            if (!active() || !in.framebuffer || !in.framebuffer->getTexture() || !g_pHyprRenderer || !g_pHyprOpenGL) {
+            if (!active() || !in.framebuffer || !in.framebuffer->getTexture() || !g_pHyprRenderer || !Render::GL::g_pHyprOpenGL) {
                 return in;
             }
 
@@ -112,12 +115,12 @@ namespace Render {
 
             {
                 auto scope = g_pHyprRenderer->bindTempFB(ctx, m_scaledFB);
-                g_pHyprOpenGL->setViewport(0, 0, dstW, dstH);
+                Render::GL::g_pHyprOpenGL->setViewport(0, 0, dstW, dstH);
                 glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
                 glClear(GL_COLOR_BUFFER_BIT);
-                g_pHyprOpenGL->blend(false);
-                g_pHyprOpenGL->renderTexturePrimitive(ctx, in.framebuffer->getTexture(), CBox{0, 0, (double)dstW, (double)dstH});
-                g_pHyprOpenGL->blend(true);
+                Render::GL::g_pHyprOpenGL->blend(false);
+                Render::GL::g_pHyprOpenGL->renderTexturePrimitive(ctx, in.framebuffer->getTexture(), CBox{0, 0, (double)dstW, (double)dstH});
+                Render::GL::g_pHyprOpenGL->blend(true);
             }
 
             SWindowTransformBuffer out;
@@ -128,8 +131,8 @@ namespace Render {
         }
 
       private:
-        PHLWINDOWREF       m_window;
-        SP<IFramebuffer>   m_scaledFB;
+        PHLWINDOWREF     m_window;
+        SP<IFramebuffer> m_scaledFB;
     };
 }
 
@@ -143,18 +146,18 @@ static void attachToWindow(PHLWINDOW w) {
 }
 
 static void attachAllWindows() {
-    if (!g_pCompositor)
+    if (!Desktop::View::windowState())
         return;
-    for (auto const& w : g_pCompositor->m_windows) {
+    for (auto const& w : Desktop::View::windowState()->windows()) {
         if (w && w->m_isMapped)
             attachToWindow(w);
     }
 }
 
 static void damageAllMonitors() {
-    if (!g_pCompositor || !g_pHyprRenderer)
+    if (!State::monitorState() || !g_pHyprRenderer)
         return;
-    for (auto const& m : g_pCompositor->m_monitors) {
+    for (auto const& m : State::monitorState()->monitors()) {
         if (m)
             g_pHyprRenderer->damageMonitor(m);
     }
@@ -212,11 +215,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     attachAllWindows();
 
-    g_hooks.push_back(Event::bus()->m_events.window.open.listen([](PHLWINDOW w) {
+    g_listeners.push_back(Event::bus()->m_events.window.open.listen([](PHLWINDOW w) {
         attachToWindow(w);
     }));
 
-    g_hooks.push_back(Event::bus()->m_events.tick.listen([]() {
+    g_listeners.push_back(Event::bus()->m_events.tick.listen([]() {
         bool moving =
             std::abs(g_targetScale - g_curScale) > 0.0008 ||
             std::abs(g_targetPanX  - g_curPanX)  > 0.25   ||
@@ -243,7 +246,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     HyprlandAPI::addNotification(PHANDLE, "[infinite-canvas] GPU Framebuffer Zoom active!", CHyprColor{0.2, 0.9, 0.5, 1.0}, 3000);
 
-    return {"infinite-canvas", "GPU 2D camera zoom & infinite pan transformer", "xander", "1.1"};
+    return {"infinite-canvas", "GPU 2D camera zoom & infinite pan transformer", "xander", "1.2"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
@@ -251,5 +254,5 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_targetPanX  = g_curPanX  = 0.0;
     g_targetPanY  = g_curPanY  = 0.0;
     damageAllMonitors();
-    g_hooks.clear();
+    g_listeners.clear();
 }
