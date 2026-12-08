@@ -8,7 +8,6 @@ hl.on("hyprland.start", function()
 
     -- 2. Core UI, Wallpaper & Color Sync (sequential so colors sync after wallpaper loads)
     hl.exec_cmd("pgrep -x awww-daemon >/dev/null || awww-daemon")
-    hl.exec_cmd("pgrep -x mpd-mpris >/dev/null || mpd-mpris")
     hl.exec_cmd("bash -c '/home/xander/.local/bin/wallpaper-restore && /home/xander/.local/bin/rmpc-sync'")
     hl.exec_cmd("waybar")
     hl.exec_cmd("waybar -c /home/xander/.config/waybar/lyrics.jsonc -s /home/xander/.config/waybar/lyrics.css")

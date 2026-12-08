@@ -6,7 +6,6 @@ cli-visualizer
 hyprlax
 lib32-nvidia-580xx-utils
 linecast
-lyrics-in-terminal
 mpvpaper
 nodejs-mapscii
 nvidia-580xx-dkms

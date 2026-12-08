@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Lyrics in Terminal (lyt)
-Comment=Display live song lyrics in terminal
-Exec=kitty -e lyrics mpd
-Icon=utilities-terminal
-Terminal=false
-Categories=ConsoleOnly;System;Utility;
