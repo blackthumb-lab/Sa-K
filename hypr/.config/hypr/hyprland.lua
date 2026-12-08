@@ -15,5 +15,5 @@ local function load_infinite_canvas()
 end
 load_infinite_canvas()
 if hl.on then
-    hl.on("configReloaded", load_infinite_canvas)
+    hl.on("config.reloaded", load_infinite_canvas)
 end
