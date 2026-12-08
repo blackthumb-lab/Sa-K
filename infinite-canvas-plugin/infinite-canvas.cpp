@@ -146,10 +146,10 @@ static void attachToWindow(PHLWINDOW w) {
 }
 
 static void attachAllWindows() {
-    if (!Desktop::View::windowState())
+    if (!Desktop::windowState())
         return;
-    for (auto const& w : Desktop::View::windowState()->windows()) {
-        if (w && w->m_isMapped)
+    for (auto const& w : Desktop::windowState()->windows()) {
+        if (w)
             attachToWindow(w);
     }
 }
