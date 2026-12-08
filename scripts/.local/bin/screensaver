@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+if [ "$1" != "--run" ]; then
+    pgrep -f "kitty --class screensaver" >/dev/null && exit 0
+    exec kitty --class screensaver --start-as=fullscreen -o window_padding_width=0 -e "$0" --run
+fi
+
+APPS=()
+command -v cbonsai >/dev/null 2>&1 && APPS+=("cbonsai -l -i")
+command -v asciiquarium >/dev/null 2>&1 && APPS+=("asciiquarium")
+command -v cmatrix >/dev/null 2>&1 && APPS+=("cmatrix -b")
+command -v osc_braille >/dev/null 2>&1 && APPS+=("osc_braille")
+
+[ ${#APPS[@]} -eq 0 ] && exit 0
+PICK="${APPS[$RANDOM % ${#APPS[@]}]}"
+
+# Launch chosen screensaver in background & exit immediately on any keypress or mouse motion
+$PICK &
+PID=$!
+trap "kill $PID 2>/dev/null; exit 0" EXIT INT TERM
+
+# Read a single keystroke to exit cleanly
+read -rsn1

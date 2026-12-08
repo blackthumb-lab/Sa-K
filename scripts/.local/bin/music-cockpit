@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec kitty --class music-cockpit --session "$HOME/.config/kitty/music-cockpit.conf"

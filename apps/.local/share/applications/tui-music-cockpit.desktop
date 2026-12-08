@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Music Cockpit (rmpc + CRT + Lyrics)
+Comment=3-pane terminal audio workstation with oscilloscope & synced lyrics
+Exec=/home/xander/.local/bin/music-cockpit
+Icon=multimedia-player
+Terminal=false
+Categories=AudioVideo;Audio;ConsoleOnly;
