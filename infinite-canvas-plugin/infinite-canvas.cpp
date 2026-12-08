@@ -7,8 +7,8 @@
 #include <hyprland/src/render/transformer/Transformer.hpp>
 #include <hyprland/src/render/transformer/TransformerList.hpp>
 #include <hyprland/src/render/Renderer.hpp>
+#include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/output/Monitor.hpp>
-#include <hyprland/src/managers/input/InputManager.hpp>
 
 #include <lua.hpp>
 #include <algorithm>
@@ -56,7 +56,7 @@ namespace Render {
         }
 
         bool allocatesOutputBuffer() const override {
-            return false;
+            return true;
         }
 
         CBox mapBox(const CBox& box) const {
@@ -75,8 +75,8 @@ namespace Render {
             CBox out = box;
             out.x      = cx + (box.x - cx + g_curPanX) * g_curScale;
             out.y      = cy + (box.y - cy + g_curPanY) * g_curScale;
-            out.width  = std::max(1.0, box.width * g_curScale);
-            out.height = std::max(1.0, box.height * g_curScale);
+            out.width  = std::max(8.0, box.width * g_curScale);
+            out.height = std::max(8.0, box.height * g_curScale);
             return out;
         }
 
@@ -95,14 +95,41 @@ namespace Render {
         }
 
         SWindowTransformBuffer transform(CRenderContext& ctx, const SWindowTransformBuffer& in, const SWindowTransformContext& context) override {
-            SWindowTransformBuffer out = in;
-            out.box = mapBox(in.box);
-            out.success = true;
+            if (!active() || !in.framebuffer || !in.framebuffer->getTexture() || !g_pHyprRenderer || !g_pHyprOpenGL) {
+                return in;
+            }
+
+            CBox dst = mapBox(in.box);
+            int dstW = std::max(8, (int)std::round(dst.width));
+            int dstH = std::max(8, (int)std::round(dst.height));
+
+            if (!m_scaledFB) {
+                m_scaledFB = g_pHyprRenderer->createFB("infinite-canvas-scale");
+            }
+            if (!m_scaledFB->isAllocated() || (int)m_scaledFB->m_size.x != dstW || (int)m_scaledFB->m_size.y != dstH) {
+                m_scaledFB->alloc(dstW, dstH);
+            }
+
+            {
+                auto scope = g_pHyprRenderer->bindTempFB(ctx, m_scaledFB);
+                g_pHyprOpenGL->setViewport(0, 0, dstW, dstH);
+                glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                g_pHyprOpenGL->blend(false);
+                g_pHyprOpenGL->renderTexturePrimitive(ctx, in.framebuffer->getTexture(), CBox{0, 0, (double)dstW, (double)dstH});
+                g_pHyprOpenGL->blend(true);
+            }
+
+            SWindowTransformBuffer out;
+            out.framebuffer = m_scaledFB;
+            out.box         = CBox{dst.x, dst.y, (double)dstW, (double)dstH};
+            out.success     = true;
             return out;
         }
 
       private:
-        PHLWINDOWREF m_window;
+        PHLWINDOWREF       m_window;
+        SP<IFramebuffer>   m_scaledFB;
     };
 }
 
@@ -214,9 +241,9 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "canvas", "reset",    luaReset);
     HyprlandAPI::addLuaFunction(PHANDLE, "canvas", "pan",      luaPan);
 
-    HyprlandAPI::addNotification(PHANDLE, "[infinite-canvas] GPU 2D Camera Zoom loaded!", CHyprColor{0.2, 0.9, 0.5, 1.0}, 3000);
+    HyprlandAPI::addNotification(PHANDLE, "[infinite-canvas] GPU Framebuffer Zoom active!", CHyprColor{0.2, 0.9, 0.5, 1.0}, 3000);
 
-    return {"infinite-canvas", "GPU 2D camera zoom & infinite pan transformer", "xander", "1.0"};
+    return {"infinite-canvas", "GPU 2D camera zoom & infinite pan transformer", "xander", "1.1"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
