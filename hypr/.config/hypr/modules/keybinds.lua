@@ -35,6 +35,10 @@ hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd("command -v hyprshutdown >/de
 hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd(bin .. "nightlight-toggle"))
 hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd(bin .. "color-picker"))
 
+
+-- Music Cockpit (rmpc + CRT Oscilloscope + Synced Lyrics)
+hl.bind(mainMod .. " + ALT + M", hl.dsp.exec_cmd(bin .. "music-cockpit"))
+
 -- Infinite Desktop v2 (Super+Shift+D toggle, Super+Alt+Mouse pan, Super+Arrows navigate)
 hl.bind(mainMod .. " + SHIFT + D",     hl.dsp.exec_cmd("python3 " .. inf .. "floating_tile_toggle.py"))
 hl.bind(mainMod .. " + left",          hl.dsp.exec_cmd("python3 " .. inf .. "navigate_windows.py left"))
