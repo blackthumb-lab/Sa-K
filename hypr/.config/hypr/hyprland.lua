@@ -11,7 +11,6 @@ require("modules.workspace_layouts")
 
 -- Auto-load custom C++ GPU Infinite Canvas plugin on startup & config reload
 local function load_infinite_canvas()
-    hl.dispatch(hl.dsp.exec_cmd("hyprctl plugin load /home/xander/.local/lib/infinite-canvas.so"))
 end
 load_infinite_canvas()
 if hl.on then
