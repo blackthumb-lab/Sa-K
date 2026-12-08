@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CLI Visualizer (vis)
+Comment=Terminal audio visualizer
+Exec=kitty -e vis
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

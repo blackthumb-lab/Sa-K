@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ani-cli Anime Streamer
+Comment=Browse and stream anime from the terminal
+Exec=kitty -e ani-cli
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

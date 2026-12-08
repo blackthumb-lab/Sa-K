@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=rmpc Music Player
+Comment=Modern TUI client for MPD
+Exec=kitty -e rmpc
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

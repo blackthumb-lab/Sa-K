@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CRT Oscilloscope (Braille)
+Comment=High-resolution braille CRT phosphor oscilloscope
+Exec=kitty -e osc_braille
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Speedtest CLI
+Comment=Internet bandwidth speed test
+Exec=kitty --hold speedtest-cli
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

@@ -71,6 +71,7 @@ mpv
 mpvpaper
 nano
 neovim
+nim
 nodejs-mapscii
 noto-fonts-cjk
 nvidia-580xx-dkms

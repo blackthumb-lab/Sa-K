@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MapSCII World Map
+Comment=Interactive ASCII & Braille world map viewer
+Exec=kitty -e mapscii
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

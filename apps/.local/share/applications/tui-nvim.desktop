@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Neovim Editor
+Comment=Terminal hyperextensible text editor
+Exec=kitty -e nvim
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

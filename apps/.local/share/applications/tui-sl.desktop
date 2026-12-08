@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Steam Locomotive (sl)
+Comment=Classic ASCII steam locomotive animation
+Exec=kitty -e sl
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

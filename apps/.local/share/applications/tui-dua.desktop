@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Usage Analyzer (dua)
+Comment=Fast interactive terminal disk usage browser
+Exec=kitty -e dua i
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

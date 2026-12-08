@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ASCII Aquarium
+Comment=Animated sea life in ASCII art
+Exec=kitty -e asciiquarium
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CRT Oscilloscope (Half-Block)
+Comment=Chunky CRT phosphor oscilloscope
+Exec=kitty -e osc
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

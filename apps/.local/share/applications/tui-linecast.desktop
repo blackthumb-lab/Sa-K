@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Linecast Weather & Tides
+Comment=Terminal weather, tides, radar & moon phases
+Exec=kitty -e linecast
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

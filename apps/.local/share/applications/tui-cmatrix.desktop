@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=cMatrix Rain
+Comment=Scrolling Matrix digital rain screen
+Exec=kitty -e cmatrix -b
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

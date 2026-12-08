@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Satellite Orbit Tracker
+Comment=Real-time terminal satellite & orbit tracker
+Exec=kitty -e tracker
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;
