@@ -9,14 +9,11 @@ require('modules.input')
 require('modules.window_rules')
 require("modules.workspace_layouts")
 
-
-
-
-
-
-
-
-
-
-
-
+-- Auto-load custom C++ GPU Infinite Canvas plugin on startup & config reload
+local function load_infinite_canvas()
+    os.execute("hyprctl plugin load /home/xander/.local/lib/infinite-canvas.so >/dev/null 2>&1 &")
+end
+load_infinite_canvas()
+if hl.on then
+    hl.on("configReloaded", load_infinite_canvas)
+end

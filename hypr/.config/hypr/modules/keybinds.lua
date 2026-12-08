@@ -3,6 +3,14 @@
 ---------------------
 
 local mainMod     = "SUPER"
+local function canvas_call(fn, ...)
+    if hl.plugin and hl.plugin.canvas and hl.plugin.canvas[fn] then
+        hl.plugin.canvas[fn](...)
+    else
+        os.execute("hyprctl plugin load /home/xander/.local/lib/infinite-canvas.so >/dev/null 2>&1 &")
+    end
+end
+
 local bin         = "/home/xander/.local/bin/"
 local inf         = "/home/xander/.local/bin/infinite-v2/"
 local terminal    = "kitty"
@@ -53,21 +61,21 @@ hl.bind(mainMod .. " + CTRL + left",   hl.dsp.exec_cmd("python3 " .. inf .. "res
 hl.bind(mainMod .. " + CTRL + right",  hl.dsp.exec_cmd("python3 " .. inf .. "resize_window.py right"), { repeating = true })
 hl.bind(mainMod .. " + CTRL + up",     hl.dsp.exec_cmd("python3 " .. inf .. "resize_window.py up"),    { repeating = true })
 hl.bind(mainMod .. " + CTRL + down",   hl.dsp.exec_cmd("python3 " .. inf .. "resize_window.py down"),  { repeating = true })
-hl.bind(mainMod .. " + equal",         function() hl.plugin.canvas.zoom_in() end,       { repeating = true })
-hl.bind(mainMod .. " + minus",         function() hl.plugin.canvas.zoom_out() end,      { repeating = true })
-hl.bind(mainMod .. " + 0",             function() hl.plugin.canvas.reset() end)
-hl.bind(mainMod .. " + CTRL + mouse_up",   function() hl.plugin.canvas.zoom_in() end)
-hl.bind(mainMod .. " + CTRL + mouse_down", function() hl.plugin.canvas.zoom_out() end)
+hl.bind(mainMod .. " + equal",         function() canvas_call("zoom_in") end,       { repeating = true })
+hl.bind(mainMod .. " + minus",         function() canvas_call("zoom_out") end,      { repeating = true })
+hl.bind(mainMod .. " + 0",             function() canvas_call("reset") end)
+hl.bind(mainMod .. " + CTRL + mouse_up",   function() canvas_call("zoom_in") end)
+hl.bind(mainMod .. " + CTRL + mouse_down", function() canvas_call("zoom_out") end)
 
 
 
 -- GPU 2D Camera Zoom (Scroll) & Camera Pan (Super+Ctrl+Alt+Arrows)
-hl.bind(mainMod .. " + CTRL + mouse_up",          function() hl.plugin.canvas.zoom_in() end)
-hl.bind(mainMod .. " + CTRL + mouse_down",        function() hl.plugin.canvas.zoom_out() end)
-hl.bind(mainMod .. " + CTRL + ALT + left",        function() hl.plugin.canvas.pan(120, 0) end,  { repeating = true })
-hl.bind(mainMod .. " + CTRL + ALT + right",       function() hl.plugin.canvas.pan(-120, 0) end, { repeating = true })
-hl.bind(mainMod .. " + CTRL + ALT + up",          function() hl.plugin.canvas.pan(0, 120) end,  { repeating = true })
-hl.bind(mainMod .. " + CTRL + ALT + down",        function() hl.plugin.canvas.pan(0, -120) end, { repeating = true })
+hl.bind(mainMod .. " + CTRL + mouse_up",          function() canvas_call("zoom_in") end)
+hl.bind(mainMod .. " + CTRL + mouse_down",        function() canvas_call("zoom_out") end)
+hl.bind(mainMod .. " + CTRL + ALT + left",        function() canvas_call("pan", 120, 0) end,  { repeating = true })
+hl.bind(mainMod .. " + CTRL + ALT + right",       function() canvas_call("pan", -120, 0) end, { repeating = true })
+hl.bind(mainMod .. " + CTRL + ALT + up",          function() canvas_call("pan", 0, 120) end,  { repeating = true })
+hl.bind(mainMod .. " + CTRL + ALT + down",        function() canvas_call("pan", 0, -120) end, { repeating = true })
 
 -- Layout-Adaptive Action (Adapts to active workspace's saved layout)
 hl.bind(mainMod .. " + J",         hl.dsp.exec_cmd(bin .. "layout-action"))
