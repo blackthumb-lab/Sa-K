@@ -7,7 +7,7 @@ local function canvas_call(fn, ...)
     if hl.plugin and hl.plugin.canvas and hl.plugin.canvas[fn] then
         hl.plugin.canvas[fn](...)
     else
-        hl.dsp.exec_cmd("hyprctl plugin load /home/xander/.local/lib/infinite-canvas.so")()
+        hl.dispatch(hl.dsp.exec_cmd("hyprctl plugin load /home/xander/.local/lib/infinite-canvas.so"))
     end
 end
 
