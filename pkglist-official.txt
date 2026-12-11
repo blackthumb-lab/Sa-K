@@ -15,6 +15,7 @@ cbonsai
 cli-visualizer
 cliphist
 cmatrix
+cpupower
 dolphin
 dua-cli
 dunst
@@ -99,6 +100,7 @@ reflector
 rmpc-git
 rofi
 satty
+scx-scheds
 sddm
 sl
 slurp
@@ -110,6 +112,7 @@ starship
 steam
 stow
 sudo
+thermald
 throttled
 tracker
 ttf-iosevka-nerd

@@ -10,5 +10,9 @@ hl.config({
         mouse_move_enables_dpms  = true,
         key_press_enables_dpms   = true,
         vrr                      = 1,
+        vfr                      = true,
+    },
+    render = {
+        direct_scanout = 1,
     },
 })
