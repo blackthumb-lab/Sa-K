@@ -197,8 +197,7 @@ PY
     pkill -USR1 kitty 2>/dev/null
     pkill -USR2 waybar 2>/dev/null
     dunstctl reload 2>/dev/null
-    pkill -x cava-bg 2>/dev/null
-    nohup cava-bg >/dev/null 2>&1 & disown
+    cava-bg restart >/dev/null 2>&1
 }
 
 sync_now() {
