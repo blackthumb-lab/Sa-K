@@ -29,14 +29,15 @@ end
 hl.config({
     plugin = {
         hyprtasking = {
-            layout = "grid",
-            gap_size = 12,
+            layout = "linear",
+            gap_size = 14,
             border_size = 2,
             exit_on_hovered = false,
-            grid = {
-                rows = 3,
-                cols = 3,
-                gaps_use_aspect_ratio = true,
+            linear = {
+                top = false,
+                height = 320,
+                scroll_speed = 1.0,
+                blur = true,
             },
         },
     },
