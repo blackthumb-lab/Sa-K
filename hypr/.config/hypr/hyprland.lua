@@ -31,7 +31,7 @@ hl.config({
         hyprtasking = {
             layout = "linear",
             gap_size = 14,
-            bg_color = -15658735,
+            bg_color = -2012147439,
             border_size = 0,
             exit_on_hovered = false,
             linear = {
