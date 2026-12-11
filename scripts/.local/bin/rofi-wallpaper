@@ -39,7 +39,7 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
     [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none
     sleep 0.06
 
-    # 2. Now trigger hyprlax.toml (wakes rmpc-sync for Waybar/Hyprland/Rofi) + Kitty colors together
+    # 2. Update hyprlax.toml (wakes rmpc-sync for Waybar/Hyprland/Rofi) + Kitty colors
     sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
     if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
         matugen image "$COLOR_SRC" >/dev/null 2>&1
@@ -51,11 +51,13 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
     # 3. Seamlessly start full multi-frame GIF animation
     nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
 else
-    pkill -x hyprlax 2>/dev/null || true
-    nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
-    pkill -x awww-daemon 2>/dev/null || true
-    sleep 0.06
+    # Update hyprlax.toml FIRST so hyprlax reads the NEW wallpaper on launch
     sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
+    pkill -x hyprlax 2>/dev/null || true
+    pkill -x awww-daemon 2>/dev/null || true
+    sleep 0.05
+    nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+
     if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
         matugen image "$COLOR_SRC" >/dev/null 2>&1
         cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
@@ -63,5 +65,24 @@ else
     [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
     pkill -SIGUSR1 kitty 2>/dev/null || true
 fi
+
+# Sync hyprtasking spatial overview border color with updated pywal16 palette
+(
+    sleep 0.35
+    python3 - << 'PY' 2>/dev/null
+import json, os, re
+wal_path = os.path.expanduser("~/.cache/wal/colors.json")
+lua_path = os.path.expanduser("~/.config/hypr/hyprland.lua")
+if os.path.exists(wal_path) and os.path.exists(lua_path):
+    wal = json.load(open(wal_path))
+    hex_col = wal["special"]["background"].lstrip("#")
+    bg_rgba = f"0x{hex_col}ff"
+    txt = open(lua_path, encoding="utf-8").read()
+    new_txt = re.sub(r'bg_color\s*=\s*0x[0-9a-fA-F]+', f'bg_color = {bg_rgba}', txt)
+    if new_txt != txt:
+        open(lua_path, "w", encoding="utf-8").write(new_txt)
+        os.system("hyprctl reload >/dev/null 2>&1")
+PY
+) &
 
 nohup /home/xander/.local/bin/hyprlock-glitch "$COLOR_SRC" >/dev/null 2>&1 &
