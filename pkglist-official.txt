@@ -63,6 +63,7 @@ linux-headers
 mangohud
 matugen
 mesa
+meson
 mkinitcpio
 mpc
 mpd

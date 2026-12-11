@@ -16,3 +16,28 @@ load_infinite_canvas()
 if hl.on then
     hl.on("config.reloaded", load_infinite_canvas)
 end
+
+-- Hyprtasking Spatial 2D Canvas Overview
+local function load_spatial_canvas()
+    hl.dispatch(hl.dsp.exec_cmd("hyprctl plugin load /home/xander/.local/lib/libhyprtasking.so"))
+end
+load_spatial_canvas()
+if hl.on then
+    hl.on("config.reloaded", load_spatial_canvas)
+end
+
+hl.config({
+    plugin = {
+        hyprtasking = {
+            layout = "grid",
+            gap_size = 12,
+            border_size = 2,
+            exit_on_hovered = false,
+            grid = {
+                rows = 3,
+                cols = 3,
+                gaps_use_aspect_ratio = true,
+            },
+        },
+    },
+})

@@ -47,6 +47,19 @@ hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd(bin .. "color-picker"))
 -- Music Cockpit (rmpc + CRT Oscilloscope + Synced Lyrics)
 hl.bind(mainMod .. " + ALT + M", hl.dsp.exec_cmd(bin .. "music-cockpit"))
 
+
+-- Spatial 2D Canvas Overview (Super + Z)
+hl.bind(mainMod .. " + Z", function()
+    if hl.plugin and hl.plugin.hyprtasking then
+        hl.plugin.hyprtasking.toggle("cursor")
+    end
+end)
+hl.bind("Escape", function()
+    if hl.plugin and hl.plugin.hyprtasking and hl.plugin.hyprtasking.is_active() then
+        hl.plugin.hyprtasking.toggle("cursor")
+    end
+end, { non_consuming = true })
+
 -- Infinite Desktop v2 (Super+Shift+D toggle, Super+Alt+Mouse pan, Super+Arrows navigate)
 hl.bind(mainMod .. " + SHIFT + D",     hl.dsp.exec_cmd("python3 " .. inf .. "floating_tile_toggle.py"))
 hl.bind(mainMod .. " + left",          hl.dsp.exec_cmd("python3 " .. inf .. "navigate_windows.py left"))
