@@ -19,7 +19,7 @@ end
 
 -- Hyprtasking Spatial 2D Canvas Overview
 local function load_spatial_canvas()
-    hl.dispatch(hl.dsp.exec_cmd("hyprctl plugin load /home/xander/.local/lib/libhyprtasking.so"))
+    os.execute("hyprctl plugin load /home/xander/.local/lib/libhyprtasking.so >/dev/null 2>&1")
 end
 load_spatial_canvas()
 if hl.on then
