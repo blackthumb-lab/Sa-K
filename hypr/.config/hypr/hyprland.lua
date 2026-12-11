@@ -32,7 +32,7 @@ hl.config({
             layout = "linear",
             gap_size = 14,
             bg_color = -15658735,
-            border_size = 2,
+            border_size = 0,
             exit_on_hovered = false,
             linear = {
                 top = false,
