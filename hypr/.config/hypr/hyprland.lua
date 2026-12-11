@@ -36,7 +36,7 @@ hl.config({
             exit_on_hovered = false,
             linear = {
                 top = false,
-                height = 320,
+                height = 230,
                 scroll_speed = 1.0,
                 blur = true,
             },
