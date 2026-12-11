@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-
 WALL=$(grep -oP '^path\s*=\s*"\K[^"]+' ~/.config/hyprlax/hyprlax.toml 2>/dev/null | head -n 1)
-[ -z "$WALL" ] && exit 0
+WALL="${WALL/#\~/$HOME}"
+[ -f "$WALL" ] || WALL=$(cat "$HOME/.cache/last-original-wall" 2>/dev/null)
+[ -f "$WALL" ] || exit 0
 
 if [[ "${WALL,,}" == *.gif ]]; then
-    nohup awww-daemon >/dev/null 2>&1 & disown
-    sleep 0.25
+    pkill -x hyprlax 2>/dev/null || true
+    pgrep -x awww-daemon >/dev/null || (nohup awww-daemon >/dev/null 2>&1 & disown; sleep 0.2)
     awww img "$WALL" --transition-type none
 else
-    nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+    pkill -x awww-daemon 2>/dev/null || true
+    pgrep -x hyprlax >/dev/null || (nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown)
 fi
-/home/xander/.local/bin/hyprlock-glitch >/dev/null 2>&1 &
