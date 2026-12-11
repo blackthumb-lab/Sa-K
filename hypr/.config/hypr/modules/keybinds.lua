@@ -59,6 +59,16 @@ hl.bind(mainMod .. " + CTRL + SHIFT + L", function() hl.plugin.hyprtasking.movew
 hl.bind(mainMod .. " + CTRL + SHIFT + K", function() hl.plugin.hyprtasking.movewindow("up") end)
 hl.bind(mainMod .. " + CTRL + SHIFT + J", function() hl.plugin.hyprtasking.movewindow("down") end)
 
+hl.bind(mainMod .. " + CTRL + Left",  function() hl.plugin.hyprtasking.move("left") end)
+hl.bind(mainMod .. " + CTRL + Right", function() hl.plugin.hyprtasking.move("right") end)
+hl.bind(mainMod .. " + CTRL + Up",    function() hl.plugin.hyprtasking.move("up") end)
+hl.bind(mainMod .. " + CTRL + Down",  function() hl.plugin.hyprtasking.move("down") end)
+
+hl.bind(mainMod .. " + CTRL + SHIFT + Left",  function() hl.plugin.hyprtasking.movewindow("left") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + Right", function() hl.plugin.hyprtasking.movewindow("right") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + Up",    function() hl.plugin.hyprtasking.movewindow("up") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + Down",  function() hl.plugin.hyprtasking.movewindow("down") end)
+
 -- Spatial 2D Canvas Overview (Super + Z)
 hl.bind(mainMod .. " + Z", function()
     if hl.plugin and hl.plugin.hyprtasking then
