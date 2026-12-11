@@ -48,6 +48,17 @@ hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd(bin .. "color-picker"))
 hl.bind(mainMod .. " + ALT + M", hl.dsp.exec_cmd(bin .. "music-cockpit"))
 
 
+-- Hyprtasking Directional Navigation & Window Moving
+hl.bind(mainMod .. " + CTRL + H", function() hl.plugin.hyprtasking.move("left") end)
+hl.bind(mainMod .. " + CTRL + L", function() hl.plugin.hyprtasking.move("right") end)
+hl.bind(mainMod .. " + CTRL + K", function() hl.plugin.hyprtasking.move("up") end)
+hl.bind(mainMod .. " + CTRL + J", function() hl.plugin.hyprtasking.move("down") end)
+
+hl.bind(mainMod .. " + CTRL + SHIFT + H", function() hl.plugin.hyprtasking.movewindow("left") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + L", function() hl.plugin.hyprtasking.movewindow("right") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + K", function() hl.plugin.hyprtasking.movewindow("up") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + J", function() hl.plugin.hyprtasking.movewindow("down") end)
+
 -- Spatial 2D Canvas Overview (Super + Z)
 hl.bind(mainMod .. " + Z", function()
     if hl.plugin and hl.plugin.hyprtasking then
