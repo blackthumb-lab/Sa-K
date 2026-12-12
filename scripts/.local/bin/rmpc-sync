@@ -223,3 +223,4 @@ while inotifywait -q -e close_write,moved_to,create ~/.config/hyprlax/ >/dev/nul
     sync_now
 done
 /home/xander/.local/bin/hyprlock-glitch >/dev/null 2>&1 &
+/home/xander/.local/bin/btop-theme-sync

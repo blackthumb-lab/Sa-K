@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+import os, re, subprocess
+
+colors_css = os.path.expanduser("~/.config/waybar/colors.css")
+theme_out = os.path.expanduser("~/.config/btop/themes/wallpaper.theme")
+os.makedirs(os.path.dirname(theme_out), exist_ok=True)
+
+acc1, acc2 = "#ef64da", "#89b4fa"
+if os.path.exists(colors_css):
+    txt = open(colors_css, encoding="utf-8").read()
+    m1 = re.search(r'@define-color\s+accent1\s+(#[0-9a-fA-F]{6})', txt)
+    m2 = re.search(r'@define-color\s+accent2\s+(#[0-9a-fA-F]{6})', txt)
+    if m1: acc1 = m1.group(1)
+    if m2: acc2 = m2.group(1)
+
+theme = f"""# Auto-generated from active wallpaper colors
+theme[main_bg]=""
+theme[main_fg]="#f2f5fa"
+theme[title]="{acc1}"
+theme[hi_fg]="{acc1}"
+theme[selected_bg]="{acc1}"
+theme[selected_fg]="#0d0d0d"
+theme[inactive_fg]="#6c7086"
+theme[graph_text]="{acc2}"
+theme[meter_bg]="#1e1e2e"
+theme[proc_misc]="{acc2}"
+theme[cpu_box]="{acc1}"
+theme[mem_box]="{acc2}"
+theme[net_box]="{acc1}"
+theme[proc_box]="{acc2}"
+theme[div_line]="{acc1}"
+theme[temp_start]="{acc2}"
+theme[temp_mid]="{acc1}"
+theme[temp_end]="#ff3858"
+theme[cpu_start]="{acc2}"
+theme[cpu_mid]="{acc1}"
+theme[cpu_end]="#ff3858"
+theme[free_start]="{acc2}"
+theme[free_mid]="{acc1}"
+theme[free_end]="{acc1}"
+theme[cached_start]="{acc2}"
+theme[cached_mid]="{acc1}"
+theme[cached_end]="{acc1}"
+theme[available_start]="{acc2}"
+theme[available_mid]="{acc1}"
+theme[available_end]="{acc1}"
+theme[used_start]="{acc2}"
+theme[used_mid]="{acc1}"
+theme[used_end]="#ff3858"
+theme[download_start]="{acc2}"
+theme[download_mid]="{acc1}"
+theme[download_end]="{acc1}"
+theme[upload_start]="{acc2}"
+theme[upload_mid]="{acc1}"
+theme[upload_end]="#ff3858"
+theme[process_start]="{acc2}"
+theme[process_mid]="{acc1}"
+theme[process_end]="#ff3858"
+"""
+
+with open(theme_out, "w", encoding="utf-8") as f:
+    f.write(theme)
+
+subprocess.run(["pkill", "-USR2", "btop"], stderr=subprocess.DEVNULL)
