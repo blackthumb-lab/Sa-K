@@ -186,3 +186,12 @@ tooltip label {
     padding: 8px 12px;
     font-family: "JetBrainsMono Nerd Font", monospace;
 }
+
+#bluetooth.disabled,
+#bluetooth.off,
+#bluetooth.no-controller {
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+}
