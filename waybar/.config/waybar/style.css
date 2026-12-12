@@ -1,5 +1,20 @@
 @import "colors.css";
 
+@keyframes active-sign {
+    0% {
+        border-color: @accent1;
+        color: @accent1;
+    }
+    50% {
+        border-color: @accent2;
+        color: mix(@accent1, #ffffff, 0.35);
+    }
+    100% {
+        border-color: @accent1;
+        color: @accent1;
+    }
+}
+
 * {
     all: unset;
     border: 0;
@@ -23,10 +38,10 @@ window#waybar {
     margin-right: 10px;
 }
 
-/* Unified Boxed Pill Styling for All Active Modules */
+/* Crisp Framed Sign Boxes (Static by default) */
 #battery,
 #backlight,
-#mpd,
+#custom-mpd,
 #pulseaudio,
 #custom-layout,
 #custom-recorder.recording,
@@ -41,19 +56,34 @@ window#waybar {
 #cpu,
 #memory,
 #temperature {
-    background-color: alpha(mix(#0d0d0d, @accent2, 0.18), 0.84);
+    background-color: alpha(mix(#0d0d0d, @accent2, 0.15), 0.90);
     color: @accent1;
-    border: 1px solid alpha(@accent1, 0.55);
-    border-radius: 2px;
-    padding: 3px 6px;
+    border: 1px solid @accent1;
+    border-bottom: 2px solid @accent1;
+    border-radius: 0px;
+    padding: 3px 10px;
     margin: 5px 3px;
     font-weight: 600;
-    transition: all 200ms ease-in-out;
+    transition: all 180ms ease-in-out;
 }
 
+/* #3: Active Music & Canvas Sign Pulse */
+#custom-mpd.playing,
+#custom-canvas {
+    animation: active-sign 3s ease-in-out infinite;
+}
+
+#custom-mpd.stopped {
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+}
+
+/* #2: Live Hover Highlight */
 #battery:hover,
 #backlight:hover,
-#mpd:hover,
+#custom-mpd:hover,
 #pulseaudio:hover,
 #custom-layout:hover,
 #clock:hover,
@@ -65,11 +95,12 @@ window#waybar {
 #cpu:hover,
 #memory:hover,
 #temperature:hover {
-    background-color: alpha(mix(#0d0d0d, @accent1, 0.25), 0.90);
-    border-color: @accent1;
+    background-color: @accent1;
+    color: #0d0d0d;
+    border-color: #ffffff;
 }
 
-/* Workspaces Pill & Dots */
+/* Workspaces Box & Active Indicator */
 #workspaces {
     padding: 3px 6px;
     min-width: 90px;
@@ -77,11 +108,11 @@ window#waybar {
 }
 
 #workspaces button {
-    transition: all 250ms ease-in-out;
+    transition: all 220ms ease-in-out;
     background-color: alpha(@accent1, 0.20);
     color: @accent1;
     padding: 0px 5px;
-    border-radius: 2px;
+    border-radius: 0px;
     margin: 2px 2.5px;
     min-width: 4px;
 }
@@ -104,7 +135,8 @@ window#waybar {
 /* State Accents */
 #temperature {
     color: #bf616a;
-    border-color: alpha(#bf616a, 0.65);
+    border-color: #bf616a;
+    border-bottom: 2px solid #bf616a;
     font-weight: 700;
 }
 
@@ -113,7 +145,7 @@ window#waybar {
 }
 
 #idle_inhibitor.activated {
-    background-color: alpha(@accent1, 0.22);
+    background-color: alpha(@accent1, 0.25);
     color: @accent1;
     border-color: @accent1;
     font-weight: 700;
@@ -143,9 +175,10 @@ window#waybar {
 
 /* Tooltips */
 tooltip {
-    background-color: rgba(13, 13, 13, 0.92);
+    background-color: rgba(13, 13, 13, 0.94);
     border: 1px solid @accent1;
-    border-radius: 2px;
+    border-bottom: 2px solid @accent1;
+    border-radius: 0px;
 }
 
 tooltip label {

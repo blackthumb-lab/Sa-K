@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+import subprocess, time, json
+
+WIDTH = 22
+SEP = "   ✦   "
+offset = 0
+last_text = ""
+
+while True:
+    try:
+        out = subprocess.check_output(
+            ["mpc", "current", "-f", "%artist% - %title%"],
+            text=True, stderr=subprocess.DEVNULL
+        ).strip()
+        status = subprocess.check_output(
+            ["mpc", "status"],
+            text=True, stderr=subprocess.DEVNULL
+        )
+        playing = "[playing]" in status
+    except Exception:
+        out = ""
+        playing = False
+
+    if not out:
+        print(json.dumps({"text": "", "class": "stopped"}), flush=True)
+        last_text = ""
+        offset = 0
+        time.sleep(1.0)
+        continue
+
+    if out != last_text:
+        last_text = out
+        offset = 0
+
+    if len(out) <= WIDTH:
+        display = out
+    else:
+        loop = out + SEP
+        idx = offset % len(loop)
+        doubled = loop + loop
+        display = doubled[idx:idx + WIDTH]
+        if playing:
+            offset += 1
+
+    cls = "playing" if playing else "paused"
+    print(json.dumps({"text": display, "tooltip": out, "class": cls}), flush=True)
+    time.sleep(0.28)

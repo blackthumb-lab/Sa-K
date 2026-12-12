@@ -1,5 +1,12 @@
 {
     
+        "custom/mpd": {
+        "exec": "/home/xander/.local/bin/mpd-marquee",
+        "return-type": "json",
+        "on-click": "mpc toggle",
+        "on-scroll-up": "mpc next",
+        "on-scroll-down": "mpc prev"
+    },
     "custom/canvas": {
         "exec": "python3 /home/xander/.local/bin/infinite-v2/canvas_bar.py",
         "return-type": "json",
@@ -15,7 +22,7 @@
     "modules-left": [
         "battery",
         "backlight",
-        "mpd",
+        "custom/mpd",
         "pulseaudio",
         "custom/layout",
         "custom/recorder"
