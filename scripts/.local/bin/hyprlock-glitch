@@ -168,8 +168,8 @@ draw_braille_centered(braille_main_path, 390, 90, f_braille_top, line_h=15)
 draw_braille_centered(braille_girl_path, 390, 585, f_braille_bot, line_h=18)
 
 # Subtle dark vignette card on right side for clock, track, and password sign
-odraw.rectangle([1080, 310, 1780, 770], fill=(*bg_rgb, 175), outline=(*acc_rgb, 210), width=1)
-odraw.line([(1080, 770), (1780, 770)], fill=(*acc_rgb, 255), width=3)
+odraw.rectangle([1080, 290, 1780, 795], fill=(*bg_rgb, 185), outline=(*acc_rgb, 215), width=1)
+odraw.line([(1080, 795), (1780, 795)], fill=(*acc_rgb, 255), width=3)
 
 final_img = Image.alpha_composite(glitched, overlay).convert("RGB")
 final_img.save(out_path, "PNG")
@@ -191,6 +191,18 @@ background {{
     monitor =
     path = {out_path}
     blur_passes = 0
+}}
+
+# #1: Blinking Cyberdeck Status Header
+label {{
+    monitor =
+    text = cmd[update:350] bash -c 'arr=("[ SYSTEM_LOCKED // AWAITING_KEY ]" "[ SYSTEM_LOCKED // AWAITING_KEY_ ]"); echo "${{arr[$(( $(date +%s%N)/350000000 % 2 ))]}}"'
+    color = {rgba_str(err_hex, 0.96)}
+    font_size = 12
+    font_family = JetBrainsMono Nerd Font Bold
+    position = 470, 195
+    halign = center
+    valign = center
 }}
 
 # Big Wallpaper Showcase Clock (Right Card)
@@ -250,6 +262,18 @@ input-field {{
     fail_color = {rgba_str(err_hex, 1.0)}
     fail_text = [!] INVALID_PASSWORD
     position = 470, -88
+    halign = center
+    valign = center
+}}
+
+# #2: Live Hardware Telemetry Strip (CPU • RAM • TEMP)
+label {{
+    monitor =
+    text = cmd[update:2000] bash -c 'cpu=$(top -bn1 | awk "/^%Cpu/ {{printf \"%.0f%%\", 100 - \$8}}"); ram=$(free | awk "/Mem:/ {{printf \"%.0f%%\", \$3/\$2*100}}"); temp=$(awk "{{printf \"%.0f°C\", \$1/1000}}" /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo "N/A"); echo "CPU $cpu   •   RAM $ram   •   TEMP $temp"'
+    color = {rgba_str(alt_hex, 0.90)}
+    font_size = 12
+    font_family = JetBrainsMono Nerd Font Bold
+    position = 470, -152
     halign = center
     valign = center
 }}
