@@ -9,7 +9,18 @@ sock_path = os.path.join(runtime, "hypr", sig, ".socket2.sock")
 last_play = {}
 last_pick = {}
 
-def play(prefix, cooldown=0.05):
+# Subtle, non-fatiguing gain levels (0..65536 for paplay)
+VOLUMES = {
+    "workspace":  "26000",
+    "open":       "34000",
+    "close":      "30000",
+    "fullscreen": "36000",
+    "float":      "28000",
+    "special":    "32000",
+    "boot":       "38000",
+}
+
+def play(prefix, cooldown=0.14):
     now = time.monotonic()
     if now - last_play.get(prefix, 0.0) < cooldown:
         return
@@ -28,9 +39,9 @@ def play(prefix, cooldown=0.05):
     else:
         wav = pool[0]
     last_pick[prefix] = wav
-    subprocess.Popen(["paplay", wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    vol = VOLUMES.get(prefix, "32000")
+    subprocess.Popen(["paplay", f"--volume={vol}", wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-# Play boot chord when daemon starts
 play("boot", 0.0)
 
 with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
@@ -44,14 +55,14 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
         while "\n" in buf:
             line, buf = buf.split("\n", 1)
             if line.startswith("workspace>>"):
-                play("workspace", 0.04)
+                play("workspace", 0.14)
             elif line.startswith("openwindow>>"):
-                play("open", 0.07)
+                play("open", 0.16)
             elif line.startswith("closewindow>>"):
-                play("close", 0.07)
+                play("close", 0.16)
             elif line.startswith("fullscreen>>"):
-                play("fullscreen", 0.12)
+                play("fullscreen", 0.22)
             elif line.startswith("changefloatingmode>>"):
-                play("float", 0.09)
+                play("float", 0.16)
             elif line.startswith("activespecial>>"):
-                play("special", 0.12)
+                play("special", 0.20)
