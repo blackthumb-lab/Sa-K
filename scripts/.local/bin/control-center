@@ -1,26 +1,54 @@
 #!/usr/bin/env bash
 
 rofi_menu() {
-    rofi -dmenu -i -p "$1" -theme-str 'window { width: 420px; border-radius: 0px; } listview { lines: 8; }'
+    local count="${2:-9}"
+    rofi -dmenu -i -p "$1" \
+        -theme ~/.config/rofi/config.rasi \
+        -theme-str "
+            @import \"~/.config/waybar/colors.rasi\"
+            window { width: 520px; border-radius: 0px; border: 2px solid; }
+            listview { lines: ${count}; fixed-height: false; scrollbar: false; }
+            element { padding: 8px 12px; border-radius: 0px; }
+        " 2>/dev/null || \
+    rofi -dmenu -i -p "$1" \
+        -theme-str "
+            * { background: #0d0d0d; foreground: #f2f5fa; border-color: #ef64da; font: \"Iosevka Nerd Font Propo 12\"; }
+            window { width: 520px; background-color: #0d0d0d; border: 2px solid; border-color: @border-color; padding: 12px; }
+            mainbox { background-color: transparent; children: [ inputbar, listview ]; spacing: 10px; }
+            inputbar { background-color: #16161e; text-color: @foreground; padding: 8px 10px; children: [ prompt, entry ]; spacing: 8px; }
+            prompt { background-color: transparent; text-color: @border-color; }
+            entry { background-color: transparent; text-color: @foreground; placeholder: \"Filter...\"; }
+            listview { background-color: transparent; lines: ${count}; fixed-height: false; spacing: 4px; }
+            element { background-color: transparent; text-color: @foreground; padding: 8px 10px; }
+            element selected { background-color: @border-color; text-color: #0d0d0d; }
+            element-text { background-color: inherit; text-color: inherit; }
+        "
 }
 
-# Read live states
 CAVA_STATE=$(pgrep -x cava-bg >/dev/null && echo "ON" || echo "OFF")
 NIGHT_STATE=$(pgrep -x hyprsunset >/dev/null && echo "ON" || echo "OFF")
 IDLE_STATE=$(pgrep -x hypridle >/dev/null && echo "ON" || echo "OFF")
-WIFI_STATE=$(nmcli radio wifi 2>/dev/null || echo "unknown")
 
-CHOICE=$(printf "%s\n" \
-    "    Wallpaper & Theme Picker" \
-    "    Visualizer (cava-bg): [$CAVA_STATE]" \
-    "    Night Light (hyprsunset): [$NIGHT_STATE]" \
-    "    Auto-Lock & Screensaver: [$IDLE_STATE]" \
-    "    Wi-Fi Settings ($WIFI_STATE)" \
-    "    Bluetooth Manager" \
-    "    Audio Mixer (pavucontrol)" \
-    "    Sync Dotfiles to GitHub (dots-sync)" \
-    "    Power Menu (Lock / Reboot / Shutdown)" \
-    | rofi_menu "CONTROL CENTER")
+# Detect Wi-Fi status via iwd (iwctl) or nmcli
+if command -v iwctl >/dev/null 2>&1; then
+    WIFI_STATE=$(iwctl station wlan0 show 2>/dev/null | awk -F'Connected network' '/Connected network/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2}')
+    [ -z "$WIFI_STATE" ] && WIFI_STATE="Disconnected"
+else
+    WIFI_STATE=$(nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+    [ -z "$WIFI_STATE" ] && WIFI_STATE="Disconnected"
+fi
+
+CHOICE=$(printf "%b\n" \
+    "\uf03e  Wallpaper & Theme Picker" \
+    "\uf001  Visualizer (cava-bg): [$CAVA_STATE]" \
+    "\uf186  Night Light (hyprsunset): [$NIGHT_STATE]" \
+    "\uf023  Auto-Lock & Screensaver: [$IDLE_STATE]" \
+    "\uf1eb  Wi-Fi ($WIFI_STATE)" \
+    "\uf293  Bluetooth Manager" \
+    "\uf028  Audio Mixer" \
+    "\uf093  Sync Dotfiles to GitHub (dots-sync)" \
+    "\uf011  Power Menu (Lock / Reboot / Shutdown)" \
+    | rofi_menu "CONTROL CENTER" 9)
 
 case "$CHOICE" in
     *"Wallpaper"*)
@@ -54,7 +82,13 @@ case "$CHOICE" in
         fi
         ;;
     *"Wi-Fi"*)
-        kitty --class floating-tui -e nmtui
+        if command -v iwgtk >/dev/null 2>&1; then
+            iwgtk &
+        elif command -v iwctl >/dev/null 2>&1; then
+            kitty --class floating-tui -e iwctl
+        else
+            kitty --class floating-tui -e nmtui
+        fi
         ;;
     *"Bluetooth"*)
         kitty --class floating-tui -e bluetuith 2>/dev/null || kitty --class floating-tui -e bluetoothctl
@@ -66,7 +100,7 @@ case "$CHOICE" in
         kitty --class floating-tui -e bash -c 'dots-sync "Manual sync from Control Center"; read -p "Press Enter to close..."'
         ;;
     *"Power Menu"*)
-        PWR=$(printf "%s\n" "  Lock Screen" "    Exit Hyprland" "  Reboot" "  Shutdown" | rofi_menu "POWER")
+        PWR=$(printf "%b\n" "\uf023  Lock Screen" "\uf08b  Exit Hyprland" "\uf021  Reboot" "\uf011  Shutdown" | rofi_menu "POWER" 4)
         case "$PWR" in
             *"Lock"*) ~/.local/bin/lock-screen ;;
             *"Exit"*) hyprctl dispatch exit ;;
