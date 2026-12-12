@@ -208,7 +208,9 @@
         "orientation": "horizontal",
         "modules": [
             "battery",
+            "custom/sep",
             "backlight",
+            "custom/sep",
             "pulseaudio"
         ]
     },
@@ -216,7 +218,9 @@
         "orientation": "horizontal",
         "modules": [
             "network",
+            "custom/sep",
             "idle_inhibitor",
+            "custom/sep",
             "tray",
             "bluetooth"
         ]
@@ -225,8 +229,14 @@
         "orientation": "horizontal",
         "modules": [
             "cpu",
+            "custom/sep",
             "memory",
+            "custom/sep",
             "temperature"
         ]
+    },
+    "custom/sep": {
+        "format": "│",
+        "tooltip": false
     }
 }
