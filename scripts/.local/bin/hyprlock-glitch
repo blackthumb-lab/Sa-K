@@ -1,27 +1,24 @@
 #!/usr/bin/env python3
-import colorsys, os, random, re, sys
-from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+import colorsys, os, random, re, subprocess, sys
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFont
 
 cfg_path = os.path.expanduser("~/.config/hypr/hyprlock-glitch.conf")
 hyprlax_toml = os.path.expanduser("~/.config/hyprlax/hyprlax.toml")
 assets_dir = os.path.expanduser("~/.local/share/lock-assets")
+os.makedirs("/home/xander/.cache/hyprlock", exist_ok=True)
 out_path = "/home/xander/.cache/hyprlock/bg.png"
 conf_path = os.path.expanduser("~/.config/hypr/hyprlock.conf")
 
 cfg = {
-    "glitch_slices": "55",
-    "glitch_blocks": "22",
-    "rgb_shift": "22",
-    "brightness": "0.48",
+    "glitch_slices": "42",
+    "rgb_shift": "16",
+    "brightness": "0.62",
     "scanlines": "true",
     "random_seed": "true",
     "accent_color": "auto",
     "alt_color": "auto",
     "alert_color": "#ff3858",
     "pass_char": "*",
-    "header_text": "SYSTEM_LOCK.EXE // AUTHENTICATION_REQUIRED",
-    "prompt_label": "ENTER_PASSWORD [XANDER]:",
-    "placeholder": "********",
 }
 
 if os.path.exists(cfg_path):
@@ -46,46 +43,34 @@ def rgba_str(h, a):
     r, g, b = hex_to_rgb(h)
     return f"rgba({r}, {g}, {b}, {a})"
 
-def fit_crop_image(path, fw, fh, top_bias=0.25):
-    im = Image.open(path)
-    im.seek(0)
-    im = im.convert("RGBA")
-    scale = max(fw / im.width, fh / im.height)
-    nw, nh = int(im.width * scale), int(im.height * scale)
-    im = im.resize((nw, nh), Image.Resampling.LANCZOS)
-    cx = (nw - fw) // 2
-    cy = int((nh - fh) * top_bias)
-    return im.crop((cx, cy, cx + fw, cy + fh))
-
-live_src = sys.argv[1] if len(sys.argv) > 1 and os.path.exists(sys.argv[1]) else ""
+# Prefer active wallpaper for showcase look, fallback to live screenshot
 wall_src = ""
 if os.path.exists(hyprlax_toml):
     m = re.search(r'^path\s*=\s*"([^"]+)"', open(hyprlax_toml, encoding="utf-8").read(), re.MULTILINE)
     if m:
         wall_src = os.path.expanduser(m.group(1))
+if not wall_src or not os.path.exists(wall_src):
+    last_wall = os.path.expanduser("~/.cache/last-original-wall")
+    if os.path.exists(last_wall):
+        wall_src = open(last_wall, encoding="utf-8").read().strip()
 
-girl_path = os.path.join(assets_dir, "girl.webp")
-skull_path = os.path.join(assets_dir, "skull.webp")
-truth_path = os.path.join(assets_dir, "truth.webp")
-braille_path = os.path.join(assets_dir, "braille_girl.txt")
-braille_main_path = os.path.join(assets_dir, "braille_main.txt")
+live_src = sys.argv[1] if len(sys.argv) > 1 and os.path.exists(sys.argv[1]) else ""
+src = wall_src if (wall_src and os.path.exists(wall_src)) else live_src
 
-src = live_src or wall_src
 if not src or not os.path.exists(src):
     img = Image.new("RGB", (1920, 1080), (12, 14, 18))
 else:
     raw = Image.open(src)
     raw.seek(0)
-    img = raw.convert("RGB").resize((1920, 1080), Image.Resampling.BILINEAR)
+    raw = raw.convert("RGB")
+    scale = max(1920 / raw.width, 1080 / raw.height)
+    nw, nh = int(raw.width * scale), int(raw.height * scale)
+    raw = raw.resize((nw, nh), Image.Resampling.LANCZOS)
+    cx, cy = (nw - 1920) // 2, (nh - 1080) // 2
+    img = raw.crop((cx, cy, cx + 1920, cy + 1080))
 
-color_src = wall_src if (wall_src and os.path.exists(wall_src)) else (girl_path if os.path.exists(girl_path) else src)
-craw = Image.open(color_src) if (color_src and os.path.exists(color_src)) else None
-if craw:
-    craw.seek(0)
-    cimg = craw.convert("RGB").resize((96, 54), Image.Resampling.BILINEAR)
-else:
-    cimg = img.resize((96, 54), Image.Resampling.BILINEAR)
-
+# Extract vibrant accent palette from wallpaper
+cimg = img.resize((96, 54), Image.Resampling.BILINEAR)
 palette = cimg.quantize(colors=12).convert("RGB").getcolors(maxcolors=5184) or []
 scored = []
 for count, (r, g, b) in palette:
@@ -94,7 +79,7 @@ for count, (r, g, b) in palette:
     scored.append((count * (s ** 1.6) * (v_raw ** 1.1), (r, g, b), h))
 scored.sort(key=lambda x: x[0], reverse=True)
 
-def boost_vibrancy(rgb, min_v=0.92, min_s=0.55):
+def boost_vibrancy(rgb, min_v=0.94, min_s=0.58):
     h, s, v = colorsys.rgb_to_hsv(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0)
     s = max(s, min_s) if s > 0.08 else s
     v = max(v, min_v)
@@ -103,332 +88,163 @@ def boost_vibrancy(rgb, min_v=0.92, min_s=0.55):
 
 if scored and scored[0][0] > 0:
     primary_rgb = scored[0][1]
-    auto_acc = boost_vibrancy(primary_rgb, 0.94, 0.58)
+    auto_acc = boost_vibrancy(primary_rgb, 0.95, 0.60)
     alt_rgb = next((c[1] for c in scored[1:] if abs(c[2] - scored[0][2]) > 0.08), primary_rgb)
-    auto_alt = boost_vibrancy(alt_rgb, 0.88, 0.45)
+    auto_alt = boost_vibrancy(alt_rgb, 0.90, 0.48)
     ph, ps, _ = colorsys.rgb_to_hsv(primary_rgb[0] / 255.0, primary_rgb[1] / 255.0, primary_rgb[2] / 255.0)
-    br, bg, bb = colorsys.hsv_to_rgb(ph, min(ps, 0.45), 0.05)
+    br, bg, bb = colorsys.hsv_to_rgb(ph, min(ps, 0.45), 0.06)
     bg_hex = rgb_to_hex((br * 255, bg * 255, bb * 255))
 else:
-    auto_acc, auto_alt, bg_hex = "#ff85c0", "#a6b8ff", "#080a0f"
+    auto_acc, auto_alt, bg_hex = "#ff85c0", "#a6b8ff", "#0a0c10"
 
 acc_hex = auto_acc if cfg["accent_color"].lower() == "auto" else cfg["accent_color"]
 alt_hex = auto_alt if cfg["alt_color"].lower() == "auto" else cfg["alt_color"]
 err_hex = cfg["alert_color"]
-fg_hex = "#f2f5fa"
 
 acc_rgb = hex_to_rgb(acc_hex)
 alt_rgb = hex_to_rgb(alt_hex)
 err_rgb = hex_to_rgb(err_hex)
 bg_rgb = hex_to_rgb(bg_hex)
 
-glitched = ImageEnhance.Contrast(img).enhance(1.30)
+# RGB shift + horizontal glitch slices + brightness showcase balance
+glitched = ImageEnhance.Contrast(img).enhance(1.18)
 shift_px = int(float(cfg["rgb_shift"]))
 if shift_px > 0:
     r, g, b = glitched.split()
-    r = ImageChops.offset(r, -shift_px, 2)
-    b = ImageChops.offset(b, shift_px, -2)
+    r = ImageChops.offset(r, -shift_px, 1)
+    b = ImageChops.offset(b, shift_px, -1)
     glitched = Image.merge("RGB", (r, g, b))
 
 rng = random.Random() if cfg["random_seed"].lower() == "true" else random.Random(1337)
 w, h = glitched.size
-
 for _ in range(int(float(cfg["glitch_slices"]))):
-    y = rng.randint(0, h - 35)
-    slice_h = rng.randint(4, 32)
-    shift = rng.choice([-80, -50, -28, 28, 50, 80])
+    y = rng.randint(0, h - 30)
+    slice_h = rng.randint(3, 24)
+    shift = rng.choice([-65, -40, -22, 22, 40, 65])
     strip = glitched.crop((0, y, w, y + slice_h))
     glitched.paste(ImageChops.offset(strip, shift, 0), (0, y))
 
-glitched = ImageEnhance.Brightness(glitched).enhance(float(cfg["brightness"]))
-poster = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-pdraw = ImageDraw.Draw(poster)
+glitched = ImageEnhance.Brightness(glitched).enhance(float(cfg["brightness"])).convert("RGBA")
 
-font_bold_paths = [
-    "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-ExtraBold.ttf",
-    "/usr/share/fonts/TTF/JetBrainsMono-Bold.ttf",
-    "/usr/share/fonts/TTF/DejaVuSansMono-Bold.ttf",
-]
+# Subtle CRT scanlines
+if cfg["scanlines"].lower() == "true":
+    scan = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sdraw = ImageDraw.Draw(scan)
+    for y in range(0, h, 4):
+        sdraw.line([(0, y), (w, y)], fill=(0, 0, 0, 48), width=1)
+    glitched = Image.alpha_composite(glitched, scan)
+
+# Floating Braille ASCII Art on left side (no heavy poster boxes so wallpaper stays open)
+overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+odraw = ImageDraw.Draw(overlay)
+
 font_reg_paths = [
     "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
     "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
 ]
-fb = next((p for p in font_bold_paths if os.path.exists(p)), None)
 fr = next((p for p in font_reg_paths if os.path.exists(p)), None)
-f_head = ImageFont.truetype(fb, 42) if fb else ImageFont.load_default()
-f_sub = ImageFont.truetype(fb, 34) if fb else ImageFont.load_default()
-f_micro = ImageFont.truetype(fr, 11) if fr else ImageFont.load_default()
-f_braille = ImageFont.truetype(fr, 9) if fr else ImageFont.load_default()
+f_braille = ImageFont.truetype(fr, 14) if fr else ImageFont.load_default()
 
-lx0, lx1 = 150, 415
-pdraw.rectangle([lx0, 65, lx1, h - 65], fill=(*bg_rgb, 215), outline=(*acc_rgb, 200), width=2)
+braille_main_path = os.path.join(assets_dir, "braille_main.txt")
+braille_girl_path = os.path.join(assets_dir, "braille_girl.txt")
+b_file = braille_main_path if os.path.exists(braille_main_path) else braille_girl_path
 
-gx, gy, grx, gry = (lx0 + lx1) // 2, 125, 95, 48
-pdraw.ellipse([gx - grx, gy - gry, gx + grx, gy + gry], outline=(230, 238, 248, 230), width=2)
-pdraw.ellipse([gx - 55, gy - gry, gx + 55, gy + gry], outline=(*acc_rgb, 210), width=2)
-pdraw.ellipse([gx - 22, gy - gry, gx + 22, gy + gry], outline=(*acc_rgb, 210), width=2)
-pdraw.line([gx - grx, gy, gx + grx, gy], fill=(*acc_rgb, 220), width=2)
+if os.path.exists(b_file):
+    blines = open(b_file, encoding="utf-8").read().splitlines()[:42]
+    bx, by = 110, 165
+    for i, line in enumerate(blines):
+        yy = by + i * 16
+        odraw.text((bx - 2, yy), line, fill=(*err_rgb, 140), font=f_braille)
+        odraw.text((bx + 2, yy), line, fill=(*alt_rgb, 140), font=f_braille)
+        odraw.text((bx, yy), line, fill=(245, 248, 255, 225), font=f_braille)
 
-tx0, ty0, tx1, ty1 = lx0 + 16, 195, lx1 - 16, 505
-pdraw.rectangle([tx0, ty0, tx1, ty1], fill=(*bg_rgb, 230), outline=(*alt_rgb, 235), width=2)
-if os.path.exists(truth_path):
-    poster.paste(fit_crop_image(truth_path, tx1 - tx0 - 6, ty1 - ty0 - 6, 0.35), (tx0 + 3, ty0 + 3))
+# Subtle dark vignette card on right side for clock, track, and password sign
+odraw.rectangle([1080, 310, 1780, 770], fill=(*bg_rgb, 175), outline=(*acc_rgb, 210), width=1)
+odraw.line([(1080, 770), (1780, 770)], fill=(*acc_rgb, 255), width=3)
 
-sx0, sy0, sx1, sy1 = lx0 + 16, 525, lx1 - 16, 835
-pdraw.rectangle([sx0, sy0, sx1, sy1], fill=(*bg_rgb, 230), outline=(*err_rgb, 235), width=2)
-if os.path.exists(skull_path):
-    poster.paste(fit_crop_image(skull_path, sx1 - sx0 - 6, sy1 - sy0 - 6, 0.35), (sx0 + 3, sy0 + 3))
+final_img = Image.alpha_composite(glitched, overlay).convert("RGB")
+final_img.save(out_path, "PNG")
 
-for row_i in range(6):
-    pdraw.text((lx0 + 18, 865 + row_i * 16), f"0x{0x8A00 + row_i*16:04X} // ASSET_LINK_{row_i:02d} :: OK", fill=(*acc_rgb, 215), font=f_micro)
+# Write Hyprlock config combining Wallpaper Showcase Clock + Now Playing + Framed Sign Input
+hyprlock_conf = f"""general {{
+    hide_cursor = true
+}}
 
-rx0, rx1 = 455, w - 150
-pdraw.text((rx0 - 3, 72), "REALITY IS FAKE", fill=(*err_rgb, 210), font=f_head)
-pdraw.text((rx0 + 2, 70), "REALITY IS FAKE", fill=(242, 246, 252, 245), font=f_head)
+animations {{
+    enabled = true
+    bezier = crtSnap, 0.16, 1.0, 0.3, 1.0
+    animation = fadeIn, 1, 3, crtSnap
+    animation = fadeOut, 1, 2, crtSnap
+    animation = inputFieldDots, 1, 2, crtSnap
+}}
 
-ay0, ay1 = 132, 696
-pdraw.rectangle([rx0, ay0, rx1, ay1], fill=(*bg_rgb, 232), outline=(*acc_rgb, 240), width=2)
-if os.path.exists(braille_main_path):
-    b_main = open(braille_main_path, encoding="utf-8").read().splitlines()
-    f_bmain = ImageFont.truetype(fr, 16) if fr else ImageFont.load_default()
-    bx_m = rx0 + 18
-    by_m = ay0 + 16
-    for bi, bline in enumerate(b_main[:32]):
-        pdraw.text((bx_m - 2, by_m + bi * 16), bline, fill=(*err_rgb, 150), font=f_bmain)
-        pdraw.text((bx_m + 1, by_m + bi * 16), bline, fill=(*acc_rgb, 240), font=f_bmain)
-
-pdraw.text((rx0 - 3, 718), "ONLY DIGITAL IS REAL", fill=(*err_rgb, 215), font=f_sub)
-pdraw.text((rx0 + 2, 716), "ONLY DIGITAL IS REAL", fill=(242, 246, 252, 248), font=f_sub)
-
-pdraw.rectangle([rx0, 768, rx1, h - 65], fill=(*bg_rgb, 215), outline=(*alt_rgb, 200), width=1)
-pdraw.text((rx0 + 16, 782), "SYS_BROADCAST // WAIFU_MATRIX_LINKED [STREAM_04]", fill=(*alt_rgb, 230), font=f_micro)
-pdraw.text((rx0 + 16, 800), "ANALOG_WORLD_DEPRECATED -> SYNTHETIC_SOUL_ACTIVE", fill=(*acc_rgb, 220), font=f_micro)
-pdraw.text((rx0 + 16, 818), "HASH: 9F84C20A11E7 // NO_EXTERNAL_OVERRIDE", fill=(*err_rgb, 215), font=f_micro)
-
-if os.path.exists(braille_path):
-    blines = open(braille_path, encoding="utf-8").read().splitlines()
-    bx = rx1 - 470
-    by = 772
-    for bi, bline in enumerate(blines[:25]):
-        pdraw.text((bx, by + bi * 9), bline, fill=(*acc_rgb, 215), font=f_braille)
-
-glitched = Image.alpha_composite(glitched.convert("RGBA"), poster)
-
-glitched = glitched.convert("RGB")
-
-for _ in range(18):
-    sy = rng.randint(60, h - 70)
-    sh = rng.randint(2, 8)
-    sshift = rng.choice([-26, -14, -6, 6, 14, 26])
-    strip = glitched.crop((140, sy, w - 140, sy + sh))
-    glitched.paste(ImageChops.offset(strip, sshift, 0), (140, sy))
-
-# Fast tiled 3x3 CRT aperture-grille + scanline multiply mask (C-level Pillow, ~15ms)
-tile = Image.new("RGB", (3, 3))
-tpx = tile.load()
-for ty in range(3):
-    rdim = 0.62 if ty == 0 else 0.94
-    for tx in range(3):
-        if tx == 0:
-            tpx[tx, ty] = (min(255, int(255 * rdim)), int(199 * rdim), int(199 * rdim))
-        elif tx == 1:
-            tpx[tx, ty] = (int(199 * rdim), min(255, int(255 * rdim)), int(199 * rdim))
-        else:
-            tpx[tx, ty] = (int(199 * rdim), int(199 * rdim), min(255, int(255 * rdim)))
-
-crt_mask = Image.new("RGB", (w, h))
-for yy in range(0, h, 3):
-    for xx in range(0, w, 3):
-        crt_mask.paste(tile, (xx, yy))
-
-glitched = ImageChops.multiply(glitched, crt_mask)
-glitched.save(out_path, "PNG", compress_level=1)
-
-pchar = cfg.get("pass_char", "*") or "*"
-ph_text = cfg.get("placeholder", "********")
-
-out = [
-    "general {",
-    "    hide_cursor = true",
-    "}",
-    "animations {",
-    "    enabled = true",
-    "    bezier = crtSnap, 0.16, 1.0, 0.3, 1.0",
-    "    animation = fadeIn, 1, 3, crtSnap",
-    "    animation = fadeOut, 1, 2, crtSnap",
-    "    animation = inputFieldDots, 1, 2, crtSnap",
-    "}",
-    "background {",
-    "    monitor =",
-    "    path = /home/xander/.cache/hyprlock/bg.png",
-    "    blur_passes = 0",
-    "}",
-]
-
-def add_label(text, color, size, family, px_off, py_off):
-    out.extend([
-        "label {",
-        "    monitor =",
-        f"    text = {text}",
-        f"    color = {color}",
-        f"    font_size = {size}",
-        f"    font_family = {family}",
-        f"    position = {px_off}, {py_off}",
-        "    halign = center",
-        "    valign = center",
-        "}",
-    ])
-
-add_label(cfg["header_text"], rgba_str(err_hex, 0.98), 12, "JetBrainsMono Nerd Font Bold", 0, 115)
-anim_status = 'cmd[update:250] bash -c \'arr=("ONLY DIGITAL IS REAL // LOCKED" "ONLY DIGITAL IS REAL // LOCKED_" "REALITY IS FAKE // AWAITING_KEY" "REALITY IS FAKE // AWAITING_KEY_"); echo "${arr[$(( $(date +%s%N)/250000000 % 4 ))]}"\''
-add_label(anim_status, rgba_str(acc_hex, 0.96), 13, "JetBrainsMono Nerd Font ExtraBold", 0, 62)
-add_label(cfg["prompt_label"], rgba_str(fg_hex, 0.96), 12, "JetBrainsMono Nerd Font Bold", 0, 16)
-
-out.extend([
-    "input-field {",
-    "    monitor =",
-    "    size = 440, 44",
-    "    outline_thickness = 2",
-    "    dots_size = 0.35",
-    "    dots_spacing = 0.25",
-    "    dots_center = true",
-    f"    dots_text_format = {pchar}",
-    f"    outer_color = {rgba_str(acc_hex, 1.0)}",
-    f"    inner_color = {rgba_str(bg_hex, 0.98)}",
-    f"    font_color = {rgba_str(acc_hex, 1.0)}",
-    "    font_family = JetBrainsMono Nerd Font Bold",
-    "    fade_on_empty = false",
-    f"    placeholder_text = {ph_text}",
-    "    hide_input = false",
-    "    rounding = 0",
-    f"    check_color = {rgba_str(alt_hex, 1.0)}",
-    f"    fail_color = {rgba_str(err_hex, 1.0)}",
-    "    fail_text = [!] ACCESS_DENIED // INVALID_PASSWORD",
-    "    position = 0, -34",
-    "    halign = center",
-    "    valign = center",
-    "}",
-])
-
-add_label("[ OK ]  VERIFY_CREDENTIALS   |   [ ESC ]  CLEAR_BUFFER", rgba_str(alt_hex, 0.88), 10, "JetBrainsMono Nerd Font", 0, -98)
-
-
-for wname, wsize, wx, wy in [
-    ("truth", 227, -678,  190),
-    ("skull", 227, -678, -140),
-]:
-    cur_p = f"/home/xander/.cache/hyprlock/anim/{wname}
-label {
+background {{
     monitor =
-    text = cmd[update:2000] /home/xander/.local/bin/hyprlock-sysinfo
-    color = rgba(235, 240, 248, 0.92)
-    font_size = 13
-    font_family = JetBrainsMono Nerd Font Bold
-    text_align = center
-    position = 0, 185
+    path = {out_path}
+    blur_passes = 0
+}}
+
+# Big Wallpaper Showcase Clock (Right Card)
+label {{
+    monitor =
+    text = cmd[update:1000] date +"%H:%M"
+    color = {rgba_str(acc_hex, 1.0)}
+    font_size = 86
+    font_family = Iosevka Nerd Font Propo ExtraBold
+    position = 470, 115
     halign = center
     valign = center
-}
-label {
+}}
+
+# Date & Status Line
+label {{
     monitor =
-    text = cmd[update:1000] /home/xander/.local/bin/hyprlock-nowplaying
-    color = rgba(130, 220, 255, 0.95)
-    font_size = 13
+    text = cmd[update:10000] date +"%A, %B %d  //  XANDER@ARCH"
+    color = rgba(242, 245, 250, 0.92)
+    font_size = 14
     font_family = JetBrainsMono Nerd Font Bold
-    text_align = center
-    position = 0, -165
+    position = 470, 28
     halign = center
     valign = center
-}_cur.png"
-    if os.path.exists(cur_p):
-        out.extend([
-            "image {",
-            "    monitor =",
-            f"    path = {cur_p}",
-            f"    size = {wsize}",
-            "    rounding = 0",
-            "    border_size = 2",
-            f"    border_color = {rgba_str(acc_hex, 0.9)}",
-            f"    position = {wx}, {wy}",
-            "    halign = center",
-            "    valign = center",
-            "    reload_time = 1",
-            f"    reload_cmd = /home/xander/.local/bin/hyprlock-step {wname}",
-            "}",
-        ])
+}}
 
+# Live Now Playing MPD Track
+label {{
+    monitor =
+    text = cmd[update:2000] bash -c 't=$(mpc current -f "%artist% - %title%" 2>/dev/null); [ -n "$t" ] && echo "  $t" || echo "  IDLE // NO_AUDIO_STREAM"'
+    color = {rgba_str(alt_hex, 0.95)}
+    font_size = 13
+    font_family = Iosevka Nerd Font Propo Bold
+    position = 470, -18
+    halign = center
+    valign = center
+}}
 
-# Auto-extract WebP frames to persistent cache if missing
-anim_cache = os.path.expanduser("~/.cache/hyprlock/anim")
-if not os.path.isdir(os.path.join(anim_cache, "truth")) or not os.path.isdir(os.path.join(anim_cache, "skull")):
-    from PIL import ImageSequence
-    for aname, asrc in [("truth", truth_path), ("skull", skull_path)]:
-        sub = os.path.join(anim_cache, aname)
-        os.makedirs(sub, exist_ok=True)
-        if os.path.exists(asrc):
-            im = Image.open(asrc)
-            for idx, fr in enumerate(ImageSequence.Iterator(im)):
-                rgb = fr.convert("RGB")
-                sc = max(227 / rgb.width, 304 / rgb.height)
-                nw, nh = int(rgb.width * sc), int(rgb.height * sc)
-                rgb = rgb.resize((nw, nh), Image.Resampling.BILINEAR)
-                cx, cy = (nw - 227) // 2, int((nh - 304) * 0.35)
-                crop = rgb.crop((cx, cy, cx + 227, cy + 304))
-                crop.save(os.path.join(sub, f"{idx:04d}.png"), "PNG", compress_level=1)
-
-out.extend([
-    "label {",
-    "    monitor =",
-    "    text = cmd[update:2000] /home/xander/.local/bin/hyprlock-sysinfo",
-    f"    color = {rgba_str(acc_hex, 0.95)}",
-    "    font_size = 13",
-    "    font_family = JetBrainsMono Nerd Font Bold",
-    "    text_align = center",
-    "    position = 0, 185",
-    "    halign = center",
-    "    valign = center",
-    "    zindex = 10",
-    "}",
-    "label {",
-    "    monitor =",
-    "    text = cmd[update:1000] /home/xander/.local/bin/hyprlock-nowplaying",
-    "    color = rgba(220, 238, 1, 0.95)",
-    "    font_size = 13",
-    "    font_family = JetBrainsMono Nerd Font Bold",
-    "    text_align = center",
-    "    position = 0, -165",
-    "    halign = center",
-    "    valign = center",
-    "    zindex = 10",
-    "}",
-])
-
-out.extend([
-    "label {",
-    "    monitor =",
-    "    text = cmd[update:2000] /home/xander/.local/bin/hyprlock-sysinfo",
-    f"    color = {rgba_str(acc_hex, 0.95)}",
-    "    font_size = 13",
-    "    font_family = JetBrainsMono Nerd Font Bold",
-    "    text_align = center",
-    "    position = 0, 185",
-    "    halign = center",
-    "    valign = center",
-    "    zindex = 10",
-    "}",
-    "label {",
-    "    monitor =",
-    "    text = cmd[update:1000] /home/xander/.local/bin/hyprlock-nowplaying",
-    "    color = rgba(220, 238, 1, 0.95)",
-    "    font_size = 13",
-    "    font_family = JetBrainsMono Nerd Font Bold",
-    "    text_align = center",
-    "    position = 0, -165",
-    "    halign = center",
-    "    valign = center",
-    "    zindex = 10",
-    "}",
-])
+# Waybar-Style Sharp Framed Sign Password Input
+input-field {{
+    monitor =
+    size = 520, 46
+    outline_thickness = 2
+    dots_size = 0.32
+    dots_spacing = 0.25
+    dots_center = true
+    dots_text_format = {cfg["pass_char"]}
+    outer_color = {rgba_str(acc_hex, 1.0)}
+    inner_color = {rgba_str(bg_hex, 0.94)}
+    font_color = {rgba_str(acc_hex, 1.0)}
+    font_family = JetBrainsMono Nerd Font Bold
+    fade_on_empty = false
+    placeholder_text = > ENTER_ACCESS_KEY_
+    hide_input = false
+    rounding = 0
+    check_color = {rgba_str(alt_hex, 1.0)}
+    fail_color = {rgba_str(err_hex, 1.0)}
+    fail_text = [!] INVALID_PASSWORD
+    position = 470, -88
+    halign = center
+    valign = center
+}}
+"""
 
 with open(conf_path, "w", encoding="utf-8") as f:
-    f.write("\n".join(out) + "\n")
+    f.write(hyprlock_conf)
