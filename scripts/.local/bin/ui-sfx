@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+SFX_DIR="$HOME/.local/share/sfx"
+SOCK="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+
+play_snd() {
+    local f="$SFX_DIR/$1.wav"
+    [ -f "$f" ] || return 0
+    if command -v pw-play >/dev/null 2>&1; then
+        pw-play --volume=0.65 "$f" >/dev/null 2>&1 &
+    elif command -v paplay >/dev/null 2>&1; then
+        paplay "$f" >/dev/null 2>&1 &
+    fi
+}
+
+[ -S "$SOCK" ] || exit 1
+
+socat -U - "UNIX-CONNECT:$SOCK" | while IFS= read -r line; do
+    case "$line" in
+        workspace\>\>*)
+            play_snd "workspace"
+            ;;
+        openwindow\>\>*)
+            play_snd "open"
+            ;;
+        closewindow\>\>*)
+            play_snd "close"
+            ;;
+    esac
+done

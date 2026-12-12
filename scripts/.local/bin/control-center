@@ -28,6 +28,7 @@ rofi_menu() {
 CAVA_STATE=$(pgrep -x cava-bg >/dev/null && echo "ON" || echo "OFF")
 NIGHT_STATE=$(pgrep -x hyprsunset >/dev/null && echo "ON" || echo "OFF")
 IDLE_STATE=$(pgrep -x hypridle >/dev/null && echo "ON" || echo "OFF")
+SFX_STATE=$(pgrep -f '[u]i-sfx' >/dev/null && echo "ON" || echo "OFF")
 
 # Detect Wi-Fi status via iwd (iwctl) or nmcli
 if command -v iwctl >/dev/null 2>&1; then
@@ -46,9 +47,10 @@ CHOICE=$(printf "%b\n" \
     "\uf1eb  Wi-Fi ($WIFI_STATE)" \
     "\uf293  Bluetooth Manager" \
     "\uf028  Audio Mixer" \
+    "\uf025  UI Sound Effects: [$SFX_STATE]" \
     "\uf093  Sync Dotfiles to GitHub (dots-sync)" \
     "\uf011  Power Menu (Lock / Reboot / Shutdown)" \
-    | rofi_menu "CONTROL CENTER" 9)
+    | rofi_menu "CONTROL CENTER" 10)
 
 case "$CHOICE" in
     *"Wallpaper"*)
@@ -92,6 +94,16 @@ case "$CHOICE" in
         ;;
     *"Bluetooth"*)
         kitty --class floating-tui -e bluetuith 2>/dev/null || kitty --class floating-tui -e bluetoothctl
+        ;;
+    *"UI Sound Effects"*)
+        if pgrep -f '[u]i-sfx' >/dev/null; then
+            pkill -f '[u]i-sfx'
+            notify-send "Control Center" "UI sound effects muted"
+        else
+            nohup /home/xander/.local/bin/ui-sfx >/dev/null 2>&1 & disown
+            pw-play --volume=0.70 "$HOME/.local/share/sfx/open.wav" >/dev/null 2>&1 &
+            notify-send "Control Center" "UI sound effects enabled"
+        fi
         ;;
     *"Audio Mixer"*)
         pavucontrol 2>/dev/null || kitty --class floating-tui -e wiremix 2>/dev/null || kitty --class floating-tui -e pulsemixer

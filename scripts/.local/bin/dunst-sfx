@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+pgrep -f '[u]i-sfx' >/dev/null && pw-play --volume=0.70 "$HOME/.local/share/sfx/notify.wav" >/dev/null 2>&1 &

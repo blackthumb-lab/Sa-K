@@ -11,6 +11,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("waybar")
     hl.exec_cmd("waybar -c /home/xander/.config/waybar/lyrics.jsonc -s /home/xander/.config/waybar/lyrics.css")
     hl.exec_cmd("pgrep -x dunst >/dev/null || dunst")
+    hl.exec_cmd("pgrep -f '[u]i-sfx' >/dev/null || /home/xander/.local/bin/ui-sfx")
     hl.exec_cmd("pgrep -x cava-bg >/dev/null || cava-bg")
 
     -- 3. Power, Night Light & Compositor Helpers
