@@ -84,29 +84,20 @@
     "battery": {
         "interval": 30,
         "format": "{icon} {capacity}%",
-        "format-icons": {
-            "default": [
-                "  ",
-                "  ",
-                "  ",
-                "  ",
-                "  "
-            ],
-            "charging": [
-                "  ",
-                "  ",
-                "  ",
-                "  ",
-                "  "
-            ]
-        }
+        "format-icons": [
+            "",
+            "",
+            "",
+            "",
+            ""
+        ]
     },
     "backlight": {
         "format": "{icon} {percent}%",
         "format-icons": [
-            "  ",
-            "  ",
-            "  "
+            "",
+            "",
+            ""
         ],
         "on-scroll-up": "brightnessctl -e4 -n2 set 5%+",
         "on-scroll-down": "brightnessctl -e4 -n2 set 5%-",
