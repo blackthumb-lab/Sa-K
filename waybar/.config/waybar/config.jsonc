@@ -19,10 +19,8 @@
     "width": 1920,
     "spacing": 2,
     "modules-left": [
-        "battery",
-        "backlight",
+        "group/device",
         "custom/mpd",
-        "pulseaudio",
         "custom/layout",
         "custom/recorder"
     ],
@@ -33,13 +31,8 @@
         "clock#right"
     ],
     "modules-right": [
-        "network",
-        "idle_inhibitor",
-        "tray",
-        "bluetooth",
-        "cpu",
-        "memory",
-        "temperature"
+        "group/sys",
+        "group/hardware"
     ],
     "clock": {
         "format": "{:%a, %b %d}",
@@ -210,5 +203,30 @@
         "format-disabled": "",
         "format-off": "",
         "format-no-controller": ""
+    },
+    "group/device": {
+        "orientation": "horizontal",
+        "modules": [
+            "battery",
+            "backlight",
+            "pulseaudio"
+        ]
+    },
+    "group/sys": {
+        "orientation": "horizontal",
+        "modules": [
+            "network",
+            "idle_inhibitor",
+            "tray",
+            "bluetooth"
+        ]
+    },
+    "group/hardware": {
+        "orientation": "horizontal",
+        "modules": [
+            "cpu",
+            "memory",
+            "temperature"
+        ]
     }
 }

@@ -38,17 +38,32 @@ window#waybar {
     margin-right: 10px;
 }
 
-/* Crisp Framed Sign Boxes (Static by default) */
-#battery,
-#backlight,
+/* Outer Framed Sign Boxes (Standalone + Multi-Stat Groups) */
+#device,
+#sys,
+#hardware,
 #custom-mpd,
-#pulseaudio,
 #custom-layout,
 #custom-recorder.recording,
 #clock,
 #clock.right,
 #workspaces,
-#custom-canvas,
+#custom-canvas {
+    background-color: alpha(mix(#0d0d0d, @accent2, 0.15), 0.90);
+    color: @accent1;
+    border: 1px solid @accent1;
+    border-bottom: 2px solid @accent1;
+    border-radius: 0px;
+    padding: 3px 10px;
+    margin: 5px 2px;
+    font-weight: 600;
+    transition: all 180ms ease-in-out;
+}
+
+/* Inner Spacing for Grouped Multi-Stat Items */
+#battery,
+#backlight,
+#pulseaudio,
 #network,
 #idle_inhibitor,
 #tray,
@@ -56,15 +71,21 @@ window#waybar {
 #cpu,
 #memory,
 #temperature {
-    background-color: alpha(mix(#0d0d0d, @accent2, 0.15), 0.90);
+    padding: 0 7px;
     color: @accent1;
-    border: 1px solid @accent1;
-    border-bottom: 2px solid @accent1;
-    border-radius: 0px;
-    padding: 3px 10px;
-    margin: 5px 1px;
     font-weight: 600;
-    transition: all 180ms ease-in-out;
+    transition: color 150ms ease-in-out;
+}
+
+#battery:hover,
+#backlight:hover,
+#pulseaudio:hover,
+#network:hover,
+#idle_inhibitor:hover,
+#bluetooth:hover,
+#cpu:hover,
+#memory:hover {
+    color: #ffffff;
 }
 
 /* #3: Active Music & Canvas Sign Pulse */
@@ -80,21 +101,12 @@ window#waybar {
     background: transparent;
 }
 
-/* #2: Live Hover Highlight */
-#battery:hover,
-#backlight:hover,
+/* #2: Live Hover Highlight on Standalone Signs */
 #custom-mpd:hover,
-#pulseaudio:hover,
 #custom-layout:hover,
 #clock:hover,
 #clock.right:hover,
-#custom-canvas:hover,
-#network:hover,
-#idle_inhibitor:hover,
-#bluetooth:hover,
-#cpu:hover,
-#memory:hover,
-#temperature:hover {
+#custom-canvas:hover {
     background-color: @accent1;
     color: #0d0d0d;
     border-color: #ffffff;
@@ -135,8 +147,6 @@ window#waybar {
 /* State Accents */
 #temperature {
     color: #bf616a;
-    border-color: #bf616a;
-    border-bottom: 2px solid #bf616a;
     font-weight: 700;
 }
 
@@ -145,13 +155,14 @@ window#waybar {
 }
 
 #idle_inhibitor.activated {
-    background-color: alpha(@accent1, 0.25);
     color: @accent1;
-    border-color: @accent1;
     font-weight: 700;
 }
 
-#custom-recorder.idle {
+#custom-recorder.idle,
+#bluetooth.disabled,
+#bluetooth.off,
+#bluetooth.no-controller {
     padding: 0;
     margin: 0;
     border: none;
@@ -185,13 +196,4 @@ tooltip label {
     color: #eff2fa;
     padding: 8px 12px;
     font-family: "JetBrainsMono Nerd Font", monospace;
-}
-
-#bluetooth.disabled,
-#bluetooth.off,
-#bluetooth.no-controller {
-    padding: 0;
-    margin: 0;
-    border: none;
-    background: transparent;
 }
