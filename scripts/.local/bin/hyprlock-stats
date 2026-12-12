@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+import glob, os, time
+
+def get_cpu():
+    def read_stat():
+        with open("/proc/stat") as f:
+            vals = [int(x) for x in f.readline().split()[1:]]
+        idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+        return idle, sum(vals)
+    i1, t1 = read_stat()
+    time.sleep(0.15)
+    i2, t2 = read_stat()
+    dt = max(1, t2 - t1)
+    return int(round(100.0 * (1.0 - (i2 - i1) / dt)))
+
+def get_ram():
+    info = {}
+    with open("/proc/meminfo") as f:
+        for line in f:
+            k, v = line.split(":", 1)
+            info[k] = int(v.split()[0])
+    total = info.get("MemTotal", 1)
+    avail = info.get("MemAvailable", 0)
+    return int(round(100.0 * (total - avail) / total))
+
+def get_temp():
+    best = None
+    for z in sorted(glob.glob("/sys/class/thermal/thermal_zone*")):
+        try:
+            ztype = open(os.path.join(z, "type")).read().strip()
+            val = int(open(os.path.join(z, "temp")).read().strip()) / 1000.0
+            if val > 0:
+                if "pkg" in ztype or "core" in ztype:
+                    return f"{int(round(val))}°C"
+                if best is None:
+                    best = val
+        except Exception:
+            pass
+    for h in sorted(glob.glob("/sys/class/hwmon/hwmon*/temp1_input")):
+        try:
+            val = int(open(h).read().strip()) / 1000.0
+            if val > 0:
+                return f"{int(round(val))}°C"
+        except Exception:
+            pass
+    return f"{int(round(best))}°C" if best else "N/A"
+
+print(f"CPU {get_cpu()}%   •   RAM {get_ram()}%   •   TEMP {get_temp()}")

@@ -269,7 +269,7 @@ input-field {{
 # #2: Live Hardware Telemetry Strip (CPU • RAM • TEMP)
 label {{
     monitor =
-    text = cmd[update:2000] bash -c 'cpu=$(top -bn1 | awk "/^%Cpu/ {{printf \"%.0f%%\", 100 - \$8}}"); ram=$(free | awk "/Mem:/ {{printf \"%.0f%%\", \$3/\$2*100}}"); temp=$(awk "{{printf \"%.0f°C\", \$1/1000}}" /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo "N/A"); echo "CPU $cpu   •   RAM $ram   •   TEMP $temp"'
+    text = cmd[update:2000] /home/xander/.local/bin/hyprlock-stats
     color = {rgba_str(alt_hex, 0.90)}
     font_size = 12
     font_family = JetBrainsMono Nerd Font Bold
