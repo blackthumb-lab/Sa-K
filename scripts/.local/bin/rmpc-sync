@@ -94,6 +94,21 @@ if os.path.isdir(rofi_dir):
 }}
 """)
 
+# 6. Write GTK 3 & GTK 4 accent overrides
+for gtk_ver in ("gtk-3.0", "gtk-4.0"):
+    gtk_dir = os.path.expanduser(f"~/.config/{gtk_ver}")
+    os.makedirs(gtk_dir, exist_ok=True)
+    with open(os.path.join(gtk_dir, "gtk.css"), "w", encoding="utf-8") as f:
+        f.write(f"""/* Auto-generated from active wallpaper colors */
+@define-color accent_color {c1};
+@define-color accent_bg_color {c1};
+@define-color accent_fg_color #0d0d0d;
+@define-color destructive_color #ff3858;
+@define-color window_bg_color #0d0d0d;
+@define-color view_bg_color #11111b;
+@define-color headerbar_bg_color #11111b;
+""")
+
 # 5. Write Kvantum theme for Dolphin
 kv_dir = os.path.expanduser("~/.config/Kvantum/WallpaperSync")
 os.makedirs(kv_dir, exist_ok=True)
