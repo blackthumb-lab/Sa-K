@@ -26,3 +26,8 @@ hl.workspace_rule({
     workspace    = "1",
     layout = "master",
 })
+
+hl.workspace_rule({
+    workspace    = "4",
+    layout = "dwindle",
+})
