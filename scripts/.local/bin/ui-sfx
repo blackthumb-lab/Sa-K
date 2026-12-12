@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import os, socket, subprocess, time
+import glob, os, random, socket, subprocess, time
 
 sfx_dir = os.path.expanduser("~/.local/share/sfx")
 runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
@@ -7,15 +7,31 @@ sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
 sock_path = os.path.join(runtime, "hypr", sig, ".socket2.sock")
 
 last_play = {}
+last_pick = {}
 
-def play(name):
+def play(prefix, cooldown=0.05):
     now = time.monotonic()
-    if now - last_play.get(name, 0.0) < 0.06:
+    if now - last_play.get(prefix, 0.0) < cooldown:
         return
-    last_play[name] = now
-    wav = os.path.join(sfx_dir, f"{name}.wav")
-    if os.path.exists(wav):
-        subprocess.Popen(["paplay", wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    last_play[prefix] = now
+
+    pool = sorted(glob.glob(os.path.join(sfx_dir, f"{prefix}_*.wav")))
+    exact = os.path.join(sfx_dir, f"{prefix}.wav")
+    if not pool and os.path.exists(exact):
+        pool = [exact]
+    if not pool:
+        return
+
+    if len(pool) > 1:
+        choices = [p for p in pool if p != last_pick.get(prefix)]
+        wav = random.choice(choices)
+    else:
+        wav = pool[0]
+    last_pick[prefix] = wav
+    subprocess.Popen(["paplay", wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+# Play boot chord when daemon starts
+play("boot", 0.0)
 
 with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
     s.connect(sock_path)
@@ -28,8 +44,14 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
         while "\n" in buf:
             line, buf = buf.split("\n", 1)
             if line.startswith("workspace>>"):
-                play("workspace")
+                play("workspace", 0.04)
             elif line.startswith("openwindow>>"):
-                play("open")
+                play("open", 0.07)
             elif line.startswith("closewindow>>"):
-                play("close")
+                play("close", 0.07)
+            elif line.startswith("fullscreen>>"):
+                play("fullscreen", 0.12)
+            elif line.startswith("changefloatingmode>>"):
+                play("float", 0.09)
+            elif line.startswith("activespecial>>"):
+                play("special", 0.12)

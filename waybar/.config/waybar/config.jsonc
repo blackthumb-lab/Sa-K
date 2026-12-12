@@ -160,7 +160,9 @@
             ]
         },
         "scroll-step": 1,
-        "on-click": "pavucontrol"
+        "on-click": "pavucontrol",
+        "on-scroll-up": "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ && (pgrep -f '[u]i-sfx' >/dev/null && paplay ~/.local/share/sfx/vol_up.wav &)",
+        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && (pgrep -f '[u]i-sfx' >/dev/null && paplay ~/.local/share/sfx/vol_down.wav &)"
     },
     "tray": {
         "icon-size": 16,
