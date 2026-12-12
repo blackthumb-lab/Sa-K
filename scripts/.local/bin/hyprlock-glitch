@@ -149,14 +149,19 @@ braille_main_path = os.path.join(assets_dir, "braille_main.txt")
 braille_girl_path = os.path.join(assets_dir, "braille_girl.txt")
 b_file = braille_main_path if os.path.exists(braille_main_path) else braille_girl_path
 
-if os.path.exists(b_file):
-    blines = open(b_file, encoding="utf-8").read().splitlines()[:42]
-    bx, by = 110, 165
+def draw_braille(fpath, bx, by, line_h=15):
+    if not os.path.exists(fpath):
+        return
+    blines = open(fpath, encoding="utf-8").read().splitlines()
     for i, line in enumerate(blines):
-        yy = by + i * 16
-        odraw.text((bx - 2, yy), line, fill=(*err_rgb, 140), font=f_braille)
-        odraw.text((bx + 2, yy), line, fill=(*alt_rgb, 140), font=f_braille)
-        odraw.text((bx, yy), line, fill=(245, 248, 255, 225), font=f_braille)
+        yy = by + i * line_h
+        odraw.text((bx - 2, yy), line, fill=(*err_rgb, 145), font=f_braille)
+        odraw.text((bx + 2, yy), line, fill=(*alt_rgb, 145), font=f_braille)
+        odraw.text((bx, yy), line, fill=(245, 248, 255, 230), font=f_braille)
+
+# Render BOTH braille_main.txt (upper-left) and braille_girl.txt (lower-left)
+draw_braille(braille_main_path, 95, 95, line_h=15)
+draw_braille(braille_girl_path, 145, 610, line_h=15)
 
 # Subtle dark vignette card on right side for clock, track, and password sign
 odraw.rectangle([1080, 310, 1780, 770], fill=(*bg_rgb, 175), outline=(*acc_rgb, 210), width=1)
