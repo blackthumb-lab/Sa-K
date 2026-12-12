@@ -62,7 +62,7 @@ window#waybar {
     border-bottom: 2px solid @accent1;
     border-radius: 0px;
     padding: 3px 10px;
-    margin: 5px 3px;
+    margin: 5px 1px;
     font-weight: 600;
     transition: all 180ms ease-in-out;
 }

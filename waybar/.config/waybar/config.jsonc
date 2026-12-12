@@ -17,7 +17,7 @@
     },
     "layer": "top",
     "width": 1920,
-    "spacing": 12,
+    "spacing": 2,
     "modules-left": [
         "battery",
         "backlight",
