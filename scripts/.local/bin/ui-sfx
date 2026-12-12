@@ -55,7 +55,7 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
         while "\n" in buf:
             line, buf = buf.split("\n", 1)
             if line.startswith("workspace>>"):
-                play("workspace", 0.14)
+                pass
             elif line.startswith("openwindow>>"):
                 play("open", 0.16)
             elif line.startswith("closewindow>>"):
