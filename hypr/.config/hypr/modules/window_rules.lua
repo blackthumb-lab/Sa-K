@@ -55,7 +55,6 @@ hl.window_rule({
     opacity      = "1.0 1.0",
     no_blur      = true,
     no_shadow    = true,
-    immediate    = true,
     idle_inhibit = "fullscreen",
 })
 
@@ -65,6 +64,5 @@ hl.window_rule({
     opacity      = "1.0 1.0",
     no_blur      = true,
     no_shadow    = true,
-    immediate    = true,
     idle_inhibit = "focus",
 })
