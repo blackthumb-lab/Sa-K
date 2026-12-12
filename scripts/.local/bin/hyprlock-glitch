@@ -149,19 +149,23 @@ braille_main_path = os.path.join(assets_dir, "braille_main.txt")
 braille_girl_path = os.path.join(assets_dir, "braille_girl.txt")
 b_file = braille_main_path if os.path.exists(braille_main_path) else braille_girl_path
 
-def draw_braille(fpath, bx, by, line_h=15):
+def draw_braille_centered(fpath, center_x, start_y, font_obj, line_h=15):
     if not os.path.exists(fpath):
         return
     blines = open(fpath, encoding="utf-8").read().splitlines()
+    max_w = max((odraw.textlength(l, font=font_obj) for l in blines), default=0)
+    bx = int(center_x - max_w / 2)
     for i, line in enumerate(blines):
-        yy = by + i * line_h
-        odraw.text((bx - 2, yy), line, fill=(*err_rgb, 145), font=f_braille)
-        odraw.text((bx + 2, yy), line, fill=(*alt_rgb, 145), font=f_braille)
-        odraw.text((bx, yy), line, fill=(245, 248, 255, 230), font=f_braille)
+        yy = start_y + i * line_h
+        odraw.text((bx - 2, yy), line, fill=(*err_rgb, 130), font=font_obj)
+        odraw.text((bx + 2, yy), line, fill=(*alt_rgb, 150), font=font_obj)
+        odraw.text((bx, yy), line, fill=(*acc_rgb, 240), font=font_obj)
 
-# Render BOTH braille_main.txt (upper-left) and braille_girl.txt (lower-left)
-draw_braille(braille_main_path, 95, 95, line_h=15)
-draw_braille(braille_girl_path, 145, 610, line_h=15)
+# Match scale & center-align both Braille pieces along x=390 with unified wallpaper accent tint
+f_braille_top = ImageFont.truetype(fr, 14) if fr else ImageFont.load_default()
+f_braille_bot = ImageFont.truetype(fr, 17) if fr else ImageFont.load_default()
+draw_braille_centered(braille_main_path, 390, 90, f_braille_top, line_h=15)
+draw_braille_centered(braille_girl_path, 390, 585, f_braille_bot, line_h=18)
 
 # Subtle dark vignette card on right side for clock, track, and password sign
 odraw.rectangle([1080, 310, 1780, 770], fill=(*bg_rgb, 175), outline=(*acc_rgb, 210), width=1)
