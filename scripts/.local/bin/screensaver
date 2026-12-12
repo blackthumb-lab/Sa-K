@@ -18,5 +18,6 @@ $PICK &
 PID=$!
 trap "kill $PID 2>/dev/null; exit 0" EXIT INT TERM
 
-# Read a single keystroke to exit cleanly
+# Brief grace delay, then exit on any keystroke
+sleep 0.5
 read -rsn1
