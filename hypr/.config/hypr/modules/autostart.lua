@@ -16,7 +16,7 @@ hl.on("hyprland.start", function()
     -- 3. Power, Night Light & Compositor Helpers
     hl.exec_cmd("pgrep -x hypridle >/dev/null || hypridle")
     hl.exec_cmd("pgrep -x hyprsunset >/dev/null || hyprsunset")
-    hl.exec_cmd("pgrep -f '/usr/bin/pypr' >/dev/null || pypr")
+    hl.exec_cmd("pgrep -f '/usr/bin/[p]ypr' >/dev/null || pypr")
     hl.exec_cmd("pgrep -f 'infinite_desktop_core.py' >/dev/null || python3 /home/xander/.local/bin/infinite-v2/infinite_desktop_core.py 1.6 > /tmp/infinite-desktop.log 2>&1")
 
     -- 4. Clipboard History (Capped at 25 items)
