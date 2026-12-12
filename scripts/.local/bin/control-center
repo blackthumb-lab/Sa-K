@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+
+rofi_menu() {
+    rofi -dmenu -i -p "$1" -theme-str 'window { width: 420px; border-radius: 0px; } listview { lines: 8; }'
+}
+
+# Read live states
+CAVA_STATE=$(pgrep -x cava-bg >/dev/null && echo "ON" || echo "OFF")
+NIGHT_STATE=$(pgrep -x hyprsunset >/dev/null && echo "ON" || echo "OFF")
+IDLE_STATE=$(pgrep -x hypridle >/dev/null && echo "ON" || echo "OFF")
+WIFI_STATE=$(nmcli radio wifi 2>/dev/null || echo "unknown")
+
+CHOICE=$(printf "%s\n" \
+    "    Wallpaper & Theme Picker" \
+    "    Visualizer (cava-bg): [$CAVA_STATE]" \
+    "    Night Light (hyprsunset): [$NIGHT_STATE]" \
+    "    Auto-Lock & Screensaver: [$IDLE_STATE]" \
+    "    Wi-Fi Settings ($WIFI_STATE)" \
+    "    Bluetooth Manager" \
+    "    Audio Mixer (pavucontrol)" \
+    "    Sync Dotfiles to GitHub (dots-sync)" \
+    "    Power Menu (Lock / Reboot / Shutdown)" \
+    | rofi_menu "CONTROL CENTER")
+
+case "$CHOICE" in
+    *"Wallpaper"*)
+        ~/.local/bin/rofi-wallpaper
+        ;;
+    *"Visualizer"*)
+        if pgrep -x cava-bg >/dev/null; then
+            pkill -x cava-bg
+            notify-send "Control Center" "cava-bg visualizer stopped"
+        else
+            nohup cava-bg >/dev/null 2>&1 & disown
+            notify-send "Control Center" "cava-bg visualizer started"
+        fi
+        ;;
+    *"Night Light"*)
+        if pgrep -x hyprsunset >/dev/null; then
+            pkill -x hyprsunset
+            notify-send "Control Center" "Night light disabled"
+        else
+            nohup hyprsunset >/dev/null 2>&1 & disown
+            notify-send "Control Center" "Night light enabled"
+        fi
+        ;;
+    *"Auto-Lock"*)
+        if pgrep -x hypridle >/dev/null; then
+            pkill -x hypridle
+            notify-send "Control Center" "Auto-lock & screensaver paused"
+        else
+            nohup hypridle >/dev/null 2>&1 & disown
+            notify-send "Control Center" "Auto-lock & screensaver active"
+        fi
+        ;;
+    *"Wi-Fi"*)
+        kitty --class floating-tui -e nmtui
+        ;;
+    *"Bluetooth"*)
+        kitty --class floating-tui -e bluetuith 2>/dev/null || kitty --class floating-tui -e bluetoothctl
+        ;;
+    *"Audio Mixer"*)
+        pavucontrol 2>/dev/null || kitty --class floating-tui -e wiremix 2>/dev/null || kitty --class floating-tui -e pulsemixer
+        ;;
+    *"Sync Dotfiles"*)
+        kitty --class floating-tui -e bash -c 'dots-sync "Manual sync from Control Center"; read -p "Press Enter to close..."'
+        ;;
+    *"Power Menu"*)
+        PWR=$(printf "%s\n" "  Lock Screen" "    Exit Hyprland" "  Reboot" "  Shutdown" | rofi_menu "POWER")
+        case "$PWR" in
+            *"Lock"*) ~/.local/bin/lock-screen ;;
+            *"Exit"*) hyprctl dispatch exit ;;
+            *"Reboot"*) systemctl reboot ;;
+            *"Shutdown"*) systemctl poweroff ;;
+        esac
+        ;;
+esac

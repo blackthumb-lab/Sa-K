@@ -151,3 +151,6 @@ local hw_keys = {
 for _, k in ipairs(hw_keys) do
     hl.bind(k[1], hl.dsp.exec_cmd(k[2]), { locked = true, repeating = k[3] })
 end
+
+-- Control Center Settings Menu
+hl.bind(mainMod .. " + comma", function() hl.exec_cmd("/home/xander/.local/bin/control-center") end)
