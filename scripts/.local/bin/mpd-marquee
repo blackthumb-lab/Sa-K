@@ -43,5 +43,6 @@ while True:
             offset += 1
 
     cls = "playing" if playing else "paused"
-    print(json.dumps({"text": display, "tooltip": out, "class": cls}), flush=True)
+    icon = "   " if playing else "   "
+    print(json.dumps({"text": icon + display, "tooltip": out, "class": cls}), flush=True)
     time.sleep(0.28)

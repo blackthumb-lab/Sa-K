@@ -1,6 +1,5 @@
 {
-    
-        "custom/mpd": {
+    "custom/mpd": {
         "exec": "/home/xander/.local/bin/mpd-marquee",
         "return-type": "json",
         "on-click": "mpc toggle",
@@ -16,7 +15,7 @@
         "on-scroll-up": "python3 /home/xander/.local/bin/infinite-v2/zoom_canvas.py in",
         "on-scroll-down": "python3 /home/xander/.local/bin/infinite-v2/zoom_canvas.py out"
     },
-"layer": "top",
+    "layer": "top",
     "width": 1920,
     "spacing": 12,
     "modules-left": [
@@ -26,7 +25,6 @@
         "pulseaudio",
         "custom/layout",
         "custom/recorder"
-
     ],
     "modules-center": [
         "clock",
@@ -92,21 +90,9 @@
                 "  ",
                 "  ",
                 "  ",
-                "  ",
-                "  ",
-                "  ",
-                "  ",
-                "  ",
-                "  ",
                 "  "
             ],
             "charging": [
-                "  ",
-                "  ",
-                "  ",
-                "  ",
-                "  ",
-                "  ",
                 "  ",
                 "  ",
                 "  ",
@@ -117,7 +103,11 @@
     },
     "backlight": {
         "format": "{icon} {percent}%",
-        "format-icons": ["  ", "  ", "  "],
+        "format-icons": [
+            "  ",
+            "  ",
+            "  "
+        ],
         "on-scroll-up": "brightnessctl -e4 -n2 set 5%+",
         "on-scroll-down": "brightnessctl -e4 -n2 set 5%-",
         "tooltip-format": "Brightness: {percent}%"
@@ -133,14 +123,13 @@
         "tooltip-format": "Title: {title}\nArtist: {artist}\nAlbum: {album}\nTime: {elapsedTime:%M:%S} ({stateIcon})",
         "tooltip-format-disconnected": "MPD disconnected"
     },
-        "custom/lyrics": {
+    "custom/lyrics": {
         "exec": "/home/xander/.config/waybar/scripts/live-lyrics.py",
         "return-type": "json",
         "interval": 1,
         "max-length": 48,
         "on-click": "rmpc togglepause"
     },
-
     "cpu": {
         "interval": 3,
         "format": "CPU {usage}%"
@@ -156,13 +145,12 @@
         "format": "TEMP {temperatureC}C",
         "format-critical": "HOT {temperatureC}C"
     },
-        "custom/recorder": {
+    "custom/recorder": {
         "exec": "pgrep -x wf-recorder >/dev/null && echo '{\"text\":\"   REC\",\"class\":\"recording\",\"tooltip\":\"Click to stop recording\"}' || echo '{\"text\":\"\",\"class\":\"idle\"}'",
         "return-type": "json",
         "interval": 1,
         "on-click": "/home/xander/.local/bin/rofi-record"
     },
-
     "pulseaudio": {
         "format": "{icon} {volume}%",
         "format-bluetooth": " {volume}%",
@@ -172,12 +160,12 @@
             "hands-free": "  ",
             "headset": "  ",
             "phone": "",
-            "phone-muted": "",
             "portable": "",
             "car": "",
             "default": [
+                "",
                 "",
-                "  "
+                ""
             ]
         },
         "scroll-step": 1,
@@ -196,14 +184,13 @@
         "tooltip-format-activated": "Keep-Awake: ON (hypridle paused)",
         "tooltip-format-deactivated": "Keep-Awake: OFF"
     },
-        "custom/layout": {
+    "custom/layout": {
         "exec": "/home/xander/.config/waybar/scripts/layout-status.sh",
         "return-type": "json",
         "interval": 2,
         "on-click": "/home/xander/.local/bin/layout-cycle",
         "on-click-right": "/home/xander/.local/bin/gamemode-toggle"
     },
-
     "network": {
         "interface": "wlan0",
         "interval": 5,
