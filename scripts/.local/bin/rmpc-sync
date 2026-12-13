@@ -18,6 +18,7 @@ cmd = [
 ]
 hist = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
 
+import colorsys
 pairs = []
 for line in hist.splitlines():
     m_cnt = re.match(r"\s*(\d+):", line)
@@ -26,8 +27,13 @@ for line in hist.splitlines():
         h = m_hex.group(1)
         r, g, b = int(h[:2], 16), int(h[2:4], 16), int(h[4:6], 16)
         lum = 0.299*r + 0.587*g + 0.114*b
-        if 45 < lum < 235:
-            pairs.append((int(m_cnt.group(1)), f"#{h}"))
+        _, sat, val = colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)
+        if lum >= 105 and sat >= 0.22:
+            score = int(m_cnt.group(1)) * (sat ** 2.2) * val
+            pairs.append((score, f"#{h}"))
+
+if not pairs:
+    pairs = [(1.0, "#89b4fa"), (0.5, "#cdd6f4")]
 
 pairs.sort(reverse=True)
 if not pairs:
