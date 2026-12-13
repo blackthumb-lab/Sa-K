@@ -49,7 +49,7 @@ window#waybar {
 #clock.right,
 #workspaces,
 #custom-canvas {
-    background-color: alpha(mix(#0d0d0d, @accent2, 0.15), 0.90);
+    background-color: alpha(mix(#0d0d0d, @accent2, 0.06), 0.94);
     color: @accent1;
     border: 1px solid @accent2;
     border-bottom: 2px solid @accent2;

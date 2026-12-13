@@ -13,7 +13,7 @@ if not os.path.isfile(wall):
 cmd = [
     "magick", "-define", "jpeg:size=128x128", wall,
     "-delete", "1--1", "-sample", "64x64!",
-    "-modulate", "115,160,100", "-colors", "16",
+    "-modulate", "100,125,100", "-colors", "16",
     "-format", "%c", "histogram:info:"
 ]
 hist = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
@@ -30,7 +30,7 @@ for line in hist.splitlines():
         hue, sat, val = colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)
         if 48 <= lum <= 235 and sat >= 0.35:
             # Lift dark colors and soften harsh pure-channel saturation slightly for crisp readability
-            val = max(val, 0.78)
+            val = min(max(val, 0.62), 0.80)
             sat_adj = min(sat, 0.85)
             nr, ng, nb = [int(round(x * 255)) for x in colorsys.hsv_to_rgb(hue, sat_adj, val)]
             hex_out = f"#{nr:02X}{ng:02X}{nb:02X}"
