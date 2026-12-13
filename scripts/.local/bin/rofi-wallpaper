@@ -31,58 +31,45 @@ os.replace(tmp, cfg)
 COLOR_SRC="$TARGET_IMAGE"
 CACHED_KITTY="$THUMB_DIR/${CHOICE}_kitty.conf"
 
-# Cancel any in-flight awww client from a previous GIF switch so it never overwrites the new one
-pkill -x awww 2>/dev/null || true
-
 if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
     pkill -x hyprlax 2>/dev/null || true
-    if ! pgrep -x awww-daemon >/dev/null; then
-        nohup awww-daemon >/dev/null 2>&1 & disown
-        sleep 0.15
-    fi
+    # Restart awww-daemon cleanly so any in-flight GIF decode queue is flushed immediately
+    pkill -x awww-daemon 2>/dev/null || true
+    nohup awww-daemon >/dev/null 2>&1 & disown
+    sleep 0.12
 
-    FRAME0="$THUMB_DIR/${CHOICE}.png"
     COLOR_SRC="$THUMB_DIR/${CHOICE}_tiny.png"
-    if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
+    if [ ! -f "$COLOR_SRC" ]; then
         python3 -c '
 import sys
 from PIL import Image
 im = Image.open(sys.argv[1])
 im.seek(0)
-rgb = im.convert("RGB")
-rgb.save(sys.argv[2], "PNG", compress_level=1)
-rgb.resize((96, 54)).save(sys.argv[3], "PNG")
-' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
+im.convert("RGB").resize((96, 54)).save(sys.argv[2], "PNG")
+' "$TARGET_IMAGE" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
     fi
 
-    # 1. Paint Frame-0 immediately so there is zero blank wait
-    [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none >/dev/null 2>&1
-
-    # 2. Atomically update hyprlax.toml (wakes rmpc-sync) + Kitty theme
-    update_hyprlax_path "$TARGET_IMAGE"
-    if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
-        matugen image "$COLOR_SRC" >/dev/null 2>&1
-        cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
-    fi
-    [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
-    pkill -SIGUSR1 kitty 2>/dev/null || true
-
-    # 3. Start full multi-frame GIF animation in background
+    # Single clean awww call (uses ~/.cache/awww disk cache for fast repeat playback)
     nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
 else
-    update_hyprlax_path "$TARGET_IMAGE"
     pkill -x hyprlax 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
+    update_hyprlax_path "$TARGET_IMAGE"
     sleep 0.05
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
-
-    if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
-        matugen image "$COLOR_SRC" >/dev/null 2>&1
-        cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
-    fi
-    [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
-    pkill -SIGUSR1 kitty 2>/dev/null || true
 fi
+
+# Always write hyprlax.toml & directly trigger rmpc-sync so colors NEVER fail to update
+update_hyprlax_path "$TARGET_IMAGE"
+pkill -f '[r]mpc-sync' 2>/dev/null || true
+nohup /home/xander/.local/bin/rmpc-sync >/dev/null 2>&1 & disown
+
+if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
+    matugen image "$COLOR_SRC" >/dev/null 2>&1
+    cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
+fi
+[ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
+pkill -SIGUSR1 kitty 2>/dev/null || true
 
 # Sync hyprtasking spatial overview border color with updated pywal16 palette
 (
