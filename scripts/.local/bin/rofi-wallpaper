@@ -11,14 +11,34 @@ TARGET_IMAGE="$WALL_DIR/$CHOICE"
 mkdir -p "$HOME/.cache" "$THUMB_DIR"
 echo "$TARGET_IMAGE" > "$HOME/.cache/last-original-wall"
 
+update_hyprlax_path() {
+    python3 -c '
+import json, os, sys, tempfile
+cfg = os.path.expanduser("~/.config/hyprlax/hyprlax.toml")
+img = sys.argv[1]
+lines = open(cfg, encoding="utf-8").readlines()
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(cfg))
+with os.fdopen(fd, "w", encoding="utf-8") as f:
+    for l in lines:
+        if l.startswith("path = "):
+            f.write(f"path = {json.dumps(img)}\n")
+        else:
+            f.write(l)
+os.replace(tmp, cfg)
+' "$1"
+}
+
 COLOR_SRC="$TARGET_IMAGE"
 CACHED_KITTY="$THUMB_DIR/${CHOICE}_kitty.conf"
+
+# Cancel any in-flight awww client from a previous GIF switch so it never overwrites the new one
+pkill -x awww 2>/dev/null || true
 
 if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
     pkill -x hyprlax 2>/dev/null || true
     if ! pgrep -x awww-daemon >/dev/null; then
         nohup awww-daemon >/dev/null 2>&1 & disown
-        sleep 0.2
+        sleep 0.15
     fi
 
     FRAME0="$THUMB_DIR/${CHOICE}.png"
@@ -35,12 +55,11 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
 ' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
     fi
 
-    # 1. Paint Frame-0 wallpaper FIRST & wait 60ms for Wayland buffer commit
-    [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none
-    sleep 0.06
+    # 1. Paint Frame-0 immediately so there is zero blank wait
+    [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none >/dev/null 2>&1
 
-    # 2. Update hyprlax.toml (wakes rmpc-sync for Waybar/Hyprland/Rofi) + Kitty colors
-    sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
+    # 2. Atomically update hyprlax.toml (wakes rmpc-sync) + Kitty theme
+    update_hyprlax_path "$TARGET_IMAGE"
     if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
         matugen image "$COLOR_SRC" >/dev/null 2>&1
         cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
@@ -48,11 +67,10 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
     [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
     pkill -SIGUSR1 kitty 2>/dev/null || true
 
-    # 3. Seamlessly start full multi-frame GIF animation
+    # 3. Start full multi-frame GIF animation in background
     nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
 else
-    # Update hyprlax.toml FIRST so hyprlax reads the NEW wallpaper on launch
-    sed -i "s|^path = .*|path = \"$TARGET_IMAGE\"|" ~/.config/hyprlax/hyprlax.toml
+    update_hyprlax_path "$TARGET_IMAGE"
     pkill -x hyprlax 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
     sleep 0.05
