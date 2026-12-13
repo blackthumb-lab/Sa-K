@@ -56,7 +56,19 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
     fi
 
     [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none >/dev/null 2>&1
-    nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
+    (
+        if ! awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 || ! pgrep -x awww-daemon >/dev/null; then
+            # awww panicked on this GIF: fall back immediately to Frame-0 on hyprlax so screen is never black
+            pkill -x awww-daemon 2>/dev/null || true
+            if [ -f "$FRAME0" ]; then
+                update_hyprlax_path "$FRAME0"
+                pkill -x hyprlax 2>/dev/null || true
+                nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+                sleep 0.1
+                update_hyprlax_path "$TARGET_IMAGE"
+            fi
+        fi
+    ) &
 else
     pkill -x hyprlax 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
