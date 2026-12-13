@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+import os, re, subprocess
+
+colors_css = os.path.expanduser("~/.config/waybar/colors.css")
+c1, c2 = "#ef64da", "#89b4fa"
+if os.path.exists(colors_css):
+    txt = open(colors_css, encoding="utf-8").read()
+    m1 = re.search(r'@define-color\s+accent1\s+(#[0-9a-fA-F]{6})', txt)
+    m2 = re.search(r'@define-color\s+accent2\s+(#[0-9a-fA-F]{6})', txt)
+    if m1: c1 = m1.group(1)
+    if m2: c2 = m2.group(1)
+
+# 1. Cava CLI visualizer (~/.config/cava/themes/wallpaper + live SIGUSR1 reload)
+cava_dir = os.path.expanduser("~/.config/cava")
+if os.path.isdir(cava_dir):
+    themes_dir = os.path.join(cava_dir, "themes")
+    os.makedirs(themes_dir, exist_ok=True)
+    with open(os.path.join(themes_dir, "wallpaper"), "w", encoding="utf-8") as f:
+        f.write(f"""[color]
+gradient = 1
+gradient_color_1 = '{c2}'
+gradient_color_2 = '{c2}'
+gradient_color_3 = '{c1}'
+gradient_color_4 = '{c1}'
+""")
+    cava_cfg = os.path.join(cava_dir, "config")
+    if os.path.isfile(cava_cfg):
+        ctxt = open(cava_cfg, encoding="utf-8").read()
+        if re.search(r'^\s*;?\s*theme\s*=', ctxt, flags=re.M):
+            ctxt = re.sub(r'^\s*;?\s*theme\s*=.*', "theme = 'wallpaper'", ctxt, count=1, flags=re.M)
+        elif "[color]" in ctxt:
+            ctxt = ctxt.replace("[color]", "[color]\ntheme = 'wallpaper'", 1)
+        open(cava_cfg, "w", encoding="utf-8").write(ctxt)
+    subprocess.run(["pkill", "-USR1", "-x", "cava"], stderr=subprocess.DEVNULL)
+
+# 2. vis (cli-visualizer: ~/.config/vis/colors/wallpaper + config)
+vis_dir = os.path.expanduser("~/.config/vis")
+vis_colors = os.path.join(vis_dir, "colors")
+os.makedirs(vis_colors, exist_ok=True)
+with open(os.path.join(vis_colors, "wallpaper"), "w", encoding="utf-8") as f:
+    f.write(f"{c2}\n{c2}\n{c1}\n{c1}\n")
+vis_cfg = os.path.join(vis_dir, "config")
+if os.path.isfile(vis_cfg):
+    vtxt = open(vis_cfg, encoding="utf-8").read()
+    if re.search(r'^\s*colors\.scheme\s*=', vtxt, flags=re.M):
+        vtxt = re.sub(r'^\s*colors\.scheme\s*=.*', "colors.scheme=wallpaper", vtxt, flags=re.M)
+    else:
+        vtxt += "\ncolors.scheme=wallpaper\n"
+    open(vis_cfg, "w", encoding="utf-8").write(vtxt)
+else:
+    with open(vis_cfg, "w", encoding="utf-8") as f:
+        f.write("colors.scheme=wallpaper\n")
+
+# 3. fzf (~/.cache/wallpaper-fzf.sh)
+fzf_sh = os.path.expanduser("~/.cache/wallpaper-fzf.sh")
+with open(fzf_sh, "w", encoding="utf-8") as f:
+    f.write(
+        f'export FZF_DEFAULT_OPTS="--color=bg+:#181825,bg:-1,spinner:{c1},hl:{c2},'
+        f'fg:#cdd6f4,header:{c2},info:{c1},pointer:{c1},marker:{c1},fg+:#ffffff,prompt:{c1},hl+:{c1},border:{c1}"\n'
+    )

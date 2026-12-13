@@ -230,6 +230,7 @@ sync_now() {
     if [ -n "$CURR_WALL" ] && [ "$CURR_WALL" != "$LAST_WALL" ] && [ -f "$CURR_WALL" ]; then
         update_themes "$CURR_WALL"
         /home/xander/.local/bin/btop-theme-sync
+        /home/xander/.local/bin/tui-theme-sync
         LAST_WALL="$CURR_WALL"
     fi
 }
