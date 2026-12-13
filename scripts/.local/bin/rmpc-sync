@@ -227,28 +227,27 @@ if os.path.isfile(cb_conf):
         cb_txt = cb_txt[:start] + new_pal + cb_txt[end:]
     with open(cb_conf, "w") as f:
         f.write(cb_txt)
-# 8. Push rich wallpaper colors directly to cava-bg live Unix socket (zero config.toml reload/freeze)
-import json, socket
-sock_path = os.path.expanduser("~/.config/cava-bg/runtime-color-update.sock")
-if os.path.exists(sock_path):
+# 8. Write rich sRGB-corrected palette directly into cava-bg/config.toml (never looks washed-out white)
+cb_conf = os.path.expanduser("~/.config/cava-bg/config.toml")
+if os.path.isfile(cb_conf):
     def hex_to_rich_rgba(hx):
         hx = hx.lstrip("#")
         r, g, b = int(hx[:2], 16)/255.0, int(hx[2:4], 16)/255.0, int(hx[4:6], 16)/255.0
         h, s, v = colorsys.rgb_to_hsv(r, g, b)
-        s = min(1.0, max(s, 0.85))
-        v = min(0.68, max(v, 0.45))
+        s = min(1.0, max(s, 0.88))
+        v = min(0.62, max(v, 0.42))
         nr, ng, nb = colorsys.hsv_to_rgb(h, s, v)
-        # Convert sRGB to linear RGB so wgpu Srgb surface doesn't wash colors out
-        return [round(nr ** 2.2, 4), round(ng ** 2.2, 4), round(nb ** 2.2, 4), 1.0]
-    payload = json.dumps({"colors": [hex_to_rich_rgba(c1), hex_to_rich_rgba(c2), hex_to_rich_rgba(c1), hex_to_rich_rgba(c2)], "bar_alpha": 0.92}).encode("utf-8")
-    import time
-    for _ in range(3):
-        try:
-            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as usock:
-                usock.sendto(payload, sock_path)
-            break
-        except Exception:
-            time.sleep(0.35)
+        return f"[{nr:.3f}, {ng:.3f}, {nb:.3f}, 1.0]"
+    n1, n2 = hex_to_rich_rgba(c1), hex_to_rich_rgba(c2)
+    cb_txt = open(cb_conf, encoding="utf-8").read()
+    cb_txt = re.sub(r'(\[audio\.bar_color\]\s*hex\s*=\s*")#[0-9a-fA-F]{6}(")', rf'\g<1>{c1}\g<2>', cb_txt)
+    start = cb_txt.find("palette = [")
+    end = cb_txt.find("gradient_direction", start)
+    if start != -1 and end != -1:
+        new_pal = f"palette = [\n    {n1},\n    {n2},\n    {n1},\n    {n2},\n]\n"
+        cb_txt = cb_txt[:start] + new_pal + cb_txt[end:]
+    with open(cb_conf, "w", encoding="utf-8") as f:
+        f.write(cb_txt)
 
 PY
     touch ~/.config/rmpc/config.ron
