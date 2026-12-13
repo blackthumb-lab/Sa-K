@@ -29,13 +29,12 @@ for line in hist.splitlines():
         lum = 0.299*r + 0.587*g + 0.114*b
         hue, sat, val = colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)
         if 48 <= lum <= 235 and sat >= 0.35:
-            if val < 0.72:
-                val = 0.72
-                nr, ng, nb = [int(round(x * 255)) for x in colorsys.hsv_to_rgb(hue, sat, val)]
-                hex_out = f"#{nr:02X}{ng:02X}{nb:02X}"
-            else:
-                hex_out = f"#{h}"
-            score = (int(m_cnt.group(1)) ** 0.5) * (sat ** 2.5)
+            # Lift dark colors and soften harsh pure-channel saturation slightly for crisp readability
+            val = max(val, 0.78)
+            sat_adj = min(sat, 0.85)
+            nr, ng, nb = [int(round(x * 255)) for x in colorsys.hsv_to_rgb(hue, sat_adj, val)]
+            hex_out = f"#{nr:02X}{ng:02X}{nb:02X}"
+            score = int(m_cnt.group(1)) * (sat ** 1.6)
             pairs.append((score, hex_out))
 
 if not pairs:
@@ -43,6 +42,7 @@ if not pairs:
 
 pairs.sort(reverse=True)
 _, c1 = pairs[0]
+
 def hex_hue(hx):
     hx = hx.lstrip("#")
     r, g, b = int(hx[:2], 16)/255.0, int(hx[2:4], 16)/255.0, int(hx[4:6], 16)/255.0
