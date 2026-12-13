@@ -241,11 +241,14 @@ if os.path.exists(sock_path):
         # Convert sRGB to linear RGB so wgpu Srgb surface doesn't wash colors out
         return [round(nr ** 2.2, 4), round(ng ** 2.2, 4), round(nb ** 2.2, 4), 1.0]
     payload = json.dumps({"colors": [hex_to_rich_rgba(c1), hex_to_rich_rgba(c2), hex_to_rich_rgba(c1), hex_to_rich_rgba(c2)], "bar_alpha": 0.92}).encode("utf-8")
-    try:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as usock:
-            usock.sendto(payload, sock_path)
-    except Exception:
-        pass
+    import time
+    for _ in range(3):
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as usock:
+                usock.sendto(payload, sock_path)
+            break
+        except Exception:
+            time.sleep(0.35)
 
 PY
     touch ~/.config/rmpc/config.ron
