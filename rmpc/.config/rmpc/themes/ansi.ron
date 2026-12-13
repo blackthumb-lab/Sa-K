@@ -15,11 +15,11 @@
     preview_metadata_group_style: (fg: "#B81109"),
     song_table_album_separator: None,
     tab_bar: (
-        active_style: (fg: "black", bg: "#EC1702", modifiers: "Bold"),
+        active_style: (fg: "black", bg: "#3DB87E", modifiers: "Bold"),
         inactive_style: (fg: "dark_gray", bg: None),
     ),
     highlighted_item_style: (fg: "#B81109", modifiers: "Bold"),
-    current_item_style: (fg: "black", bg: "#EC1702", modifiers: "Bold"),
+    current_item_style: (fg: "black", bg: "#3DB87E", modifiers: "Bold"),
     borders_style: (fg: "#B81109", modifiers: "Bold"),
     highlight_border_style: (fg: "#B81109"),
     symbols: (song: "󰝚 ", dir: "󱍙 ", playlist: "󰲸 ", marker: "* ", ellipsis: "...",

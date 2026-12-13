@@ -42,9 +42,17 @@ if not pairs:
     pairs = [(1.0, "#89b4fa"), (0.5, "#cdd6f4")]
 
 pairs.sort(reverse=True)
-it = iter(pairs)
-_, c1 = next(it)
-_, c2 = next(it, (0, c1))
+_, c1 = pairs[0]
+def hex_hue(hx):
+    hx = hx.lstrip("#")
+    r, g, b = int(hx[:2], 16)/255.0, int(hx[2:4], 16)/255.0, int(hx[4:6], 16)/255.0
+    return colorsys.rgb_to_hsv(r, g, b)[0]
+
+h1 = hex_hue(c1)
+c2 = next(
+    (col for _, col in pairs[1:] if min(abs(hex_hue(col) - h1), 1.0 - abs(hex_hue(col) - h1)) >= 0.14),
+    pairs[1][1] if len(pairs) > 1 else c1
+)
 
 # 1. Update rmpc theme
 base_ron = os.path.expanduser("~/.config/rmpc/themes/base.ron")
