@@ -82,3 +82,4 @@ hl.animation({ leaf = "zoomFactor",          enabled = true,  speed = 6.5,  bezi
 hl.layer_rule({ match = { namespace = "rofi" },          blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ match = { namespace = "waybar.*" },        blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ match = { namespace = "notifications" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ match = { namespace = "hyprlax" },       animation = "fade" })
