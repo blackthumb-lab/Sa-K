@@ -13,7 +13,7 @@ if not os.path.isfile(wall):
 cmd = [
     "magick", "-define", "jpeg:size=128x128", wall,
     "-delete", "1--1", "-sample", "64x64!",
-    "-modulate", "105,115,100", "-colors", "8",
+    "-modulate", "115,160,100", "-colors", "8",
     "-format", "%c", "histogram:info:"
 ]
 hist = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
