@@ -85,5 +85,4 @@ if os.path.exists(wal_path) and os.path.exists(lua_path):
 PY
 ) &
 
-/home/xander/.local/bin/rmpc-sync --once >/dev/null 2>&1 &
 nohup /home/xander/.local/bin/hyprlock-glitch "$COLOR_SRC" >/dev/null 2>&1 &

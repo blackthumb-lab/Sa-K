@@ -194,43 +194,32 @@ $accent1 = rgb({c1.lstrip('#')})
 $accent2 = rgb({c2.lstrip('#')})
 """)
 
-# 8. Update cava-bg config.toml palette & push via live Unix datagram socket
-import json, socket
+# 8. Update cava-bg config.toml palette directly
 cb_conf = os.path.expanduser("~/.config/cava-bg/config.toml")
-def hex_to_rgba(hx):
-    hx = hx.lstrip("#")
-    return [round(int(hx[:2], 16) / 255.0, 4), round(int(hx[2:4], 16) / 255.0, 4), round(int(hx[4:6], 16) / 255.0, 4), 1.0]
-rgba1, rgba2 = hex_to_rgba(c1), hex_to_rgba(c2)
 if os.path.isfile(cb_conf):
-    cb_txt = open(cb_conf, encoding="utf-8").read()
-    cb_txt = re.sub(r'hex = "#[0-9A-Fa-f]{6}"', f'hex = "{c1}"', cb_txt, count=1)
-    pal_str = f"palette = [\n    {rgba2},\n    {rgba1},\n    {rgba2},\n    {rgba1},\n]"
-    cb_txt = re.sub(r'palette = \[.*?\n\]', pal_str, cb_txt, count=1, flags=re.DOTALL)
-    open(cb_conf, "w", encoding="utf-8").write(cb_txt)
-sock_path = os.path.expanduser("~/.config/cava-bg/runtime-color-update.sock")
-if os.path.exists(sock_path):
-    payload = json.dumps({"colors": [rgba2, rgba1, rgba2, rgba1], "bar_alpha": 0.75}).encode("utf-8")
-    try:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as usock:
-            usock.sendto(payload, sock_path)
-    except Exception:
-        pass
+    def hex_to_norm(hx):
+        hx = hx.lstrip("#")
+        return f"[{int(hx[:2], 16)/255:.2f}, {int(hx[2:4], 16)/255:.2f}, {int(hx[4:6], 16)/255:.2f}, 1.0]"
+    n1, n2 = hex_to_norm(c1), hex_to_norm(c2)
+    cb_txt = open(cb_conf).read()
+    cb_txt = re.sub(r'(\[audio\.bar_color\]\s*hex\s*=\s*")#[0-9a-fA-F]{6}(")', rf'\g<1>{c1}\g<2>', cb_txt)
+    start = cb_txt.find("palette = [")
+    end = cb_txt.find("gradient_direction", start)
+    if start != -1 and end != -1:
+        new_pal = f"palette = [\n    {n1},\n    {n2},\n    {n1},\n    {n2},\n]\n"
+        cb_txt = cb_txt[:start] + new_pal + cb_txt[end:]
+    with open(cb_conf, "w") as f:
+        f.write(cb_txt)
 PY
     touch ~/.config/rmpc/config.ron
     pkill -USR1 kitty 2>/dev/null
     pkill -USR2 waybar 2>/dev/null
     dunstctl reload 2>/dev/null
-    # cava-bg hot-reloads config.toml natively
+    cava-bg restart >/dev/null 2>&1
 }
 
 sync_now() {
-    CURR_WALL=""
-    if [ -f "$HOME/.cache/last-original-wall" ]; then
-        CURR_WALL=$(head -n 1 "$HOME/.cache/last-original-wall" | xargs)
-    fi
-    if [ -z "$CURR_WALL" ] || [ ! -f "$CURR_WALL" ]; then
-        CURR_WALL=$(grep -oP '^path\s*=\s*"\K[^"]+' "$HOME/.config/hyprlax/hyprlax.toml" 2>/dev/null | head -n 1)
-    fi
+    CURR_WALL=$(grep -oP '^path\s*=\s*"\K[^"]+' ~/.config/hyprlax/hyprlax.toml 2>/dev/null | head -n 1)
     if [[ "${CURR_WALL,,}" == *.gif ]]; then
         BNAME=$(basename "$CURR_WALL")
         T_TINY="$HOME/.cache/wall-thumbs/${BNAME}_tiny.png"
@@ -250,11 +239,7 @@ sync_now() {
 }
 
 sync_now
-if [ "$1" = "--once" ]; then
-    exit 0
-fi
-
-while true; do
-    sleep 0.35
+while inotifywait -q -e close_write,moved_to,create ~/.config/hyprlax/ >/dev/null 2>&1; do
     sync_now
 done
+/home/xander/.local/bin/hyprlock-glitch >/dev/null 2>&1 &

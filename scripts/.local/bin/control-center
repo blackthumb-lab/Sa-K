@@ -61,7 +61,7 @@ case "$CHOICE" in
             pkill -x cava-bg
             notify-send "Control Center" "cava-bg visualizer stopped"
         else
-            rm -f ~/.config/cava-bg/daemon.pid && nohup cava-bg >/dev/null 2>&1 & disown
+            nohup cava-bg >/dev/null 2>&1 & disown
             notify-send "Control Center" "cava-bg visualizer started"
         fi
         ;;

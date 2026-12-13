@@ -12,7 +12,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("waybar -c /home/xander/.config/waybar/lyrics.jsonc -s /home/xander/.config/waybar/lyrics.css")
     hl.exec_cmd("pgrep -x dunst >/dev/null || dunst")
     hl.exec_cmd("pgrep -f '[u]i-sfx' >/dev/null || /home/xander/.local/bin/ui-sfx")
-    hl.exec_cmd("bash -c 'sleep 1.5; rm -f ~/.config/cava-bg/daemon.pid; pgrep -x cava-bg >/dev/null || nohup cava-bg >/dev/null 2>&1 &'")
+    hl.exec_cmd("pgrep -x cava-bg >/dev/null || cava-bg")
 
     -- 3. Power, Night Light & Compositor Helpers
     hl.exec_cmd("pgrep -x hypridle >/dev/null || hypridle")
