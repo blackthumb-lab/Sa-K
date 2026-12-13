@@ -5,11 +5,17 @@ window#waybar {
 }
 
 #custom-desktop-lyrics {
+    background-color: alpha(mix(#0d0d0d, @accent2, 0.08), 0.90);
+    color: @accent1;
+    border: 1px solid @accent2;
+    border-bottom: 2px solid @accent2;
     padding: 4px 16px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
 }
 
 #custom-desktop-lyrics.hidden {
     background: transparent;
     border: none;
     padding: 0;
+    text-shadow: none;
 }
