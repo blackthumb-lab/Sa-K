@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+SRC="$1"
+OUT="$2"
+
+if [ -z "$SRC" ] || [ ! -f "$SRC" ]; then
+    echo "Usage: wall-frost <input-image> [output-image.png]"
+    exit 1
+fi
+
+if [ -z "$OUT" ]; then
+    BASE=$(basename "${SRC%.*}")
+    OUT="$HOME/Pictures/wallpapers/${BASE}_frost.png"
+fi
+
+TMP_CORE=$(mktemp --suffix=.png)
+DIMS=$(magick "$SRC" -format "%wx%h" info:)
+if [ "$DIMS" = "1920x1080" ]; then
+    # Recover the exact centered 1080x1080 square from a previously padded 1920x1080 image
+    magick "$SRC" -gravity center -crop 1080x1080+0+0 +repage "$TMP_CORE"
+else
+    cp -f "$SRC" "$TMP_CORE"
+fi
+
+magick \
+    \( "$TMP_CORE" -resize 1920x1080^ -gravity center -extent 1920x1080 -blur 0x28 -modulate 82,110,100 \) \
+    \( "$TMP_CORE" -resize 960x960 -bordercolor "#141414" -border 2 \
+       \( +clone -background black -shadow 75x20+0+12 \) +swap -background none -layers merge +repage \) \
+    -gravity center -composite "$OUT"
+
+rm -f "$TMP_CORE"
+echo "Created frosted wallpaper: $OUT"
