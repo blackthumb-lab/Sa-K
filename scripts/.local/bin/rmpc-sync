@@ -215,7 +215,11 @@ PY
     pkill -USR1 kitty 2>/dev/null
     pkill -USR2 waybar 2>/dev/null
     dunstctl reload 2>/dev/null
-    cava-bg restart >/dev/null 2>&1
+    pkill -x cava-bg 2>/dev/null || true
+    pkill -f "cava -p /dev/stdin" 2>/dev/null || true
+    rm -f "$HOME/.config/cava-bg/daemon.pid"
+    sleep 0.15
+    cava-bg start >/dev/null 2>&1
 }
 
 sync_now() {
