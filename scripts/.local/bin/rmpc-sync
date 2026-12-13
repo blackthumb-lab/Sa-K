@@ -231,10 +231,15 @@ if os.path.isfile(cb_conf):
 import json, socket
 sock_path = os.path.expanduser("~/.config/cava-bg/runtime-color-update.sock")
 if os.path.exists(sock_path):
-    def hex_to_rgba(hx):
+    def hex_to_rich_rgba(hx):
         hx = hx.lstrip("#")
-        return [round(int(hx[:2], 16) / 255.0, 4), round(int(hx[2:4], 16) / 255.0, 4), round(int(hx[4:6], 16) / 255.0, 4), 1.0]
-    payload = json.dumps({"colors": [hex_to_rgba(c1), hex_to_rgba(c2), hex_to_rgba(c1), hex_to_rgba(c2)], "bar_alpha": 0.85}).encode("utf-8")
+        r, g, b = int(hx[:2], 16)/255.0, int(hx[2:4], 16)/255.0, int(hx[4:6], 16)/255.0
+        h, s, v = colorsys.rgb_to_hsv(r, g, b)
+        s = min(1.0, max(s, 0.72))
+        v = min(0.75, max(v, 0.55))
+        nr, ng, nb = colorsys.hsv_to_rgb(h, s, v)
+        return [round(nr, 4), round(ng, 4), round(nb, 4), 1.0]
+    payload = json.dumps({"colors": [hex_to_rich_rgba(c1), hex_to_rich_rgba(c2), hex_to_rich_rgba(c1), hex_to_rich_rgba(c2)], "bar_alpha": 0.92}).encode("utf-8")
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as usock:
             usock.sendto(payload, sock_path)
