@@ -26,7 +26,7 @@ else
     hyprctl reload >/dev/null
 
     nohup ~/.local/bin/wallpaper-restore >/dev/null 2>&1 & disown
-    nohup cava-bg >/dev/null 2>&1 & disown
+    WGPU_ADAPTER_NAME=Intel nohup cava-bg >/dev/null 2>&1 & disown
     nohup python3 /home/xander/.local/bin/infinite-v2/infinite_desktop_core.py 1.6 > /tmp/infinite-desktop.log 2>&1 & disown
     nohup waybar -c /home/xander/.config/waybar/lyrics.jsonc -s /home/xander/.config/waybar/lyrics.css >/dev/null 2>&1 & disown
     nohup pypr >/dev/null 2>&1 & disown

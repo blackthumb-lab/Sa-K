@@ -85,5 +85,5 @@ if os.path.exists(wal_path) and os.path.exists(lua_path):
 PY
 ) &
 
-(sleep 0.4; pkill -x cava-bg 2>/dev/null || true; pkill -f "cava -p /dev/stdin" 2>/dev/null || true; rm -f ~/.config/cava-bg/daemon.pid; nohup cava-bg >/dev/null 2>&1 & disown) &
+(sleep 0.4; pkill -x cava-bg 2>/dev/null || true; pkill -f "cava -p /dev/stdin" 2>/dev/null || true; rm -f ~/.config/cava-bg/daemon.pid; WGPU_ADAPTER_NAME=Intel nohup cava-bg >/dev/null 2>&1 & disown) &
 nohup /home/xander/.local/bin/hyprlock-glitch "$COLOR_SRC" >/dev/null 2>&1 &
