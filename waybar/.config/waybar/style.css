@@ -51,8 +51,8 @@ window#waybar {
 #custom-canvas {
     background-color: alpha(mix(#0d0d0d, @accent2, 0.15), 0.90);
     color: @accent1;
-    border: 1px solid @accent1;
-    border-bottom: 2px solid @accent1;
+    border: 1px solid @accent2;
+    border-bottom: 2px solid @accent2;
     border-radius: 0px;
     padding: 3px 10px;
     margin: 5px 2px;
@@ -130,7 +130,7 @@ window#waybar {
 }
 
 #workspaces button.active {
-    background-color: @accent1;
+    background-color: @accent2;
     color: #0d0d0d;
     min-width: 1.2rem;
     font-weight: 800;
@@ -187,8 +187,8 @@ window#waybar {
 /* Tooltips */
 tooltip {
     background-color: rgba(13, 13, 13, 0.94);
-    border: 1px solid @accent1;
-    border-bottom: 2px solid @accent1;
+    border: 1px solid @accent2;
+    border-bottom: 2px solid @accent2;
     border-radius: 0px;
 }
 
