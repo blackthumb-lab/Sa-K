@@ -24,3 +24,5 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-paste --type text --watch cliphist -max-items 25 store")
     hl.exec_cmd("wl-paste --type image --watch cliphist -max-items 25 store")
 end)
+
+hl.exec_cmd("nohup ~/.local/bin/cava-bg-watchdog >/dev/null 2>&1 &")

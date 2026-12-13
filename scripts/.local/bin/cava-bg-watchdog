@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+for pid in $(pgrep -f '[c]ava-bg-watchdog'); do
+    [ "$pid" != "$$" ] && kill "$pid" 2>/dev/null || true
+done
+
+LAST_TICKS=""
+STALL_COUNT=0
+
+while true; do
+    sleep 3
+    CAVA_PID=$(pgrep -f "/usr/bin/cava -p /dev/stdin" | head -n 1)
+    [ -z "$CAVA_PID" ] && { STALL_COUNT=0; LAST_TICKS=""; continue; }
+
+    # Check if audio is actively playing (a PipeWire sink is RUNNING)
+    if pactl list short sinks 2>/dev/null | grep -q "RUNNING"; then
+        CUR_TICKS=$(awk '{print $14+$15}' "/proc/$CAVA_PID/stat" 2>/dev/null)
+        if [ -n "$CUR_TICKS" ] && [ "$CUR_TICKS" = "$LAST_TICKS" ]; then
+            STALL_COUNT=$((STALL_COUNT + 1))
+            if [ "$STALL_COUNT" -ge 2 ]; then
+                ~/.local/bin/cava-bg-reset
+                STALL_COUNT=0
+                LAST_TICKS=""
+                sleep 2
+                continue
+            fi
+        else
+            STALL_COUNT=0
+        fi
+        LAST_TICKS="$CUR_TICKS"
+    else
+        STALL_COUNT=0
+        LAST_TICKS=""
+    fi
+done
