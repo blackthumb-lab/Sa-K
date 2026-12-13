@@ -63,7 +63,7 @@ elapsed = elapsed_obj.get("secs", 0) + elapsed_obj.get("nanos", 0) / 1e9
 idx = bisect.bisect_right([t for t, _ in entries], elapsed + 0.35) - 1
 
 if idx < 0 or not entries[idx][1]:
-    print('{"text":"   ♪","class":"instrumental"}')
+    print('{"text":"♪","class":"instrumental"}')
 else:
     text = entries[idx][1]
-    print(json.dumps({"text": f"   {text}", "tooltip": text, "class": "active"}, ensure_ascii=False))
+    print(json.dumps({"text": text, "tooltip": text, "class": "active"}, ensure_ascii=False))
