@@ -272,6 +272,7 @@ sync_now() {
         update_themes "$CURR_WALL"
         /home/xander/.local/bin/btop-theme-sync
         /home/xander/.local/bin/tui-theme-sync
+        /home/xander/.local/bin/cava-bg-reset
         LAST_WALL="$CURR_WALL"
     fi
 }
