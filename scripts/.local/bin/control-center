@@ -61,7 +61,7 @@ case "$CHOICE" in
             pkill -x cava-bg
             notify-send "Control Center" "cava-bg visualizer stopped"
         else
-            WGPU_ADAPTER_NAME=Intel nohup cava-bg >/dev/null 2>&1 & disown
+            VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json nohup cava-bg >/dev/null 2>&1 & disown
             notify-send "Control Center" "cava-bg visualizer started"
         fi
         ;;
