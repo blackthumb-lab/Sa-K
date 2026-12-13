@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+
+THEME="$HOME/.config/rofi/config.rasi"
+
+rofi_pick() {
+    local prompt="$1"
+    shift
+    printf '%s\n' "$@" | rofi -dmenu -i -theme "$THEME" -p "$prompt"
+}
+
+run_term() {
+    nohup kitty -e bash -c "$1" >/dev/null 2>&1 &
+}
+
+run_bg() {
+    nohup bash -c "$1" >/dev/null 2>&1 &
+}
+
+menu_audio() {
+    while true; do
+        CHOICE=$(rofi_pick "$ USER@ARCH:~/Hub/Audio$ " \
+            "  Back to Hub" \
+            "    Cava Audio Visualizer (cava)" \
+            "    CLI Visualizer (vis)" \
+            "    Braille Oscilloscope (osc_braille)" \
+            "    Classic Oscilloscope (osc)" \
+            "    Music Player (rmpc)" \
+            "    Music Cockpit Layout (music-cockpit)" \
+            "    Terminal Lyrics (sptlrx)" \
+            "    Download Music (spotdl)" \
+            "    Fetch Missing Lyrics (fetch-lyrics)")
+        [ -z "$CHOICE" ] || [[ "$CHOICE" == *"Back to Hub"* ]] && return
+
+        case "$CHOICE" in
+            *"(cava)"*)          run_term "cava"; exit 0 ;;
+            *"(vis)"*)           run_term "vis"; exit 0 ;;
+            *"(osc_braille)"*)   run_term "~/.local/bin/osc_braille"; exit 0 ;;
+            *"(osc)"*)           run_term "~/.local/bin/osc"; exit 0 ;;
+            *"(rmpc)"*)          run_term "rmpc"; exit 0 ;;
+            *"(music-cockpit)"*) run_bg "~/.local/bin/music-cockpit"; exit 0 ;;
+            *"(sptlrx)"*)        run_term "sptlrx"; exit 0 ;;
+            *"(spotdl)"*)        run_term "read -p 'Song/URL for spotdl: ' q && spotdl \"\$q\"; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(fetch-lyrics)"*)  run_term "~/.local/bin/fetch-lyrics; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+        esac
+    done
+}
+
+menu_monitors() {
+    while true; do
+        CHOICE=$(rofi_pick "$ USER@ARCH:~/Hub/Monitors$ " \
+            "  Back to Hub" \
+            "    System & GPU Monitor (btop)" \
+            "    NVIDIA GTX 1050 Status (nvidia-smi)" \
+            "    Disk Space & Partitions (df -h / lsblk)" \
+            "    Failed Systemd Services (systemctl --failed)" \
+            "    Inspect Wayland Keycodes (wev)" \
+            "    System Fetch Info (fastfetch)" \
+            "    Internet Speed Test (speedtest-cli)")
+        [ -z "$CHOICE" ] || [[ "$CHOICE" == *"Back to Hub"* ]] && return
+
+        case "$CHOICE" in
+            *"(btop)"*)          run_term "btop"; exit 0 ;;
+            *"(nvidia-smi)"*)    run_term "nvidia-smi; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(df -h"* )         run_term "df -h; echo; lsblk; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(systemctl"*)      run_term "systemctl --failed; systemctl --user --failed; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(wev)"*)           run_term "wev"; exit 0 ;;
+            *"(fastfetch)"*)     run_term "fastfetch; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(speedtest-cli)"*) run_term "speedtest-cli; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+        esac
+    done
+}
+
+menu_media() {
+    while true; do
+        CHOICE=$(rofi_pick "$ USER@ARCH:~/Hub/Media$ " \
+            "  Back to Hub" \
+            "    Interactive World Map (mapscii)" \
+            "    Dumaguete Weather (wttr.in)" \
+            "    Watch Anime in Terminal (ani-cli)" \
+            "    Read Manga in Terminal (manga-tui)" \
+            "    Browse YouTube in Terminal (yt-x)" \
+            "    Terminal Aquarium (asciiquarium)" \
+            "    Matrix Digital Rain (cmatrix)" \
+            "    ASCII Screensaver (screensaver)")
+        [ -z "$CHOICE" ] || [[ "$CHOICE" == *"Back to Hub"* ]] && return
+
+        case "$CHOICE" in
+            *"(mapscii)"*)      run_term "mapscii"; exit 0 ;;
+            *"(wttr.in)"*)      run_term "curl -s 'wttr.in/Dumaguete?F'; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(ani-cli)"*)      run_term "ani-cli"; exit 0 ;;
+            *"(manga-tui)"*)    run_term "manga-tui"; exit 0 ;;
+            *"(yt-x)"*)         run_term "yt-x"; exit 0 ;;
+            *"(asciiquarium)"*) run_term "asciiquarium"; exit 0 ;;
+            *"(cmatrix)"*)      run_term "cmatrix -b"; exit 0 ;;
+            *"(screensaver)"*)  run_bg "~/.local/bin/screensaver"; exit 0 ;;
+        esac
+    done
+}
+
+menu_rice() {
+    while true; do
+        CHOICE=$(rofi_pick "$ USER@ARCH:~/Hub/Rice$ " \
+            "  Back to Hub" \
+            "    Wallpaper Selector (rofi-wallpaper)" \
+            "    Control Center (control-center)" \
+            "    Lock Screen Style (rofi-lock-style)" \
+            "    Toggle Game Mode (gamemode-toggle)" \
+            "    Reset Cava-BG (cava-bg-reset)" \
+            "    Sync Dotfiles to GitHub (dots-sync)" \
+            "🧹 System Optimize Sweep (sys-optimize)" \
+            "    Screen Color Picker (color-picker)")
+        [ -z "$CHOICE" ] || [[ "$CHOICE" == *"Back to Hub"* ]] && return
+
+        case "$CHOICE" in
+            *"(rofi-wallpaper)"*)  run_bg "~/.local/bin/rofi-wallpaper"; exit 0 ;;
+            *"(control-center)"*)  run_bg "~/.local/bin/control-center"; exit 0 ;;
+            *"(rofi-lock-style)"*) run_bg "~/.local/bin/rofi-lock-style"; exit 0 ;;
+            *"(gamemode-toggle)"*) run_bg "~/.local/bin/gamemode-toggle"; exit 0 ;;
+            *"(cava-bg-reset)"*)   run_bg "~/.local/bin/cava-bg-reset"; exit 0 ;;
+            *"(dots-sync)"*)       run_term "~/.local/bin/dots-sync; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(sys-optimize)"*)    run_term "~/.local/bin/sys-optimize; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(color-picker)"*)    run_bg "~/.local/bin/color-picker"; exit 0 ;;
+        esac
+    done
+}
+
+while true; do
+    MAIN=$(rofi_pick "$ USER@ARCH:~/Hub$ " \
+        "    Audio, Music & Visualizers   ▸" \
+        "    System Monitors & Trackers   ▸" \
+        "    Terminal Media, Maps & Fun   ▸" \
+        "    Rice, Wallpapers & Control   ▸" \
+        "    All Terminal Commands        ▸" \
+        "    Desktop Applications         ▸" \
+        "    Hyprland Keybinds            ▸" \
+        "    Power & Session Menu         ▸")
+
+    [ -z "$MAIN" ] && exit 0
+
+    case "$MAIN" in
+        *"Audio, Music & Visualizers"*) menu_audio ;;
+        *"System Monitors & Trackers"*) menu_monitors ;;
+        *"Terminal Media, Maps & Fun"*) menu_media ;;
+        *"Rice, Wallpapers & Control"*) menu_rice ;;
+        *"All Terminal Commands"*)      run_bg "~/.local/bin/rofi-commands"; exit 0 ;;
+        *"Desktop Applications"*)       run_bg "~/.local/bin/rofi-tui-menu"; exit 0 ;;
+        *"Hyprland Keybinds"*)          run_bg "~/.local/bin/rofi-keybinds"; exit 0 ;;
+        *"Power & Session Menu"*)       run_bg "~/.local/bin/rofi-power"; exit 0 ;;
+    esac
+done
