@@ -36,20 +36,26 @@ if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
     # Restart awww-daemon cleanly so any in-flight GIF decode queue is flushed immediately
     pkill -x awww-daemon 2>/dev/null || true
     nohup awww-daemon >/dev/null 2>&1 & disown
-    sleep 0.12
+    for _ in {1..20}; do
+        awww query >/dev/null 2>&1 && break
+        sleep 0.05
+    done
 
+    FRAME0="$THUMB_DIR/${CHOICE}.png"
     COLOR_SRC="$THUMB_DIR/${CHOICE}_tiny.png"
-    if [ ! -f "$COLOR_SRC" ]; then
+    if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
         python3 -c '
 import sys
 from PIL import Image
 im = Image.open(sys.argv[1])
 im.seek(0)
-im.convert("RGB").resize((96, 54)).save(sys.argv[2], "PNG")
-' "$TARGET_IMAGE" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
+rgb = im.convert("RGB")
+rgb.save(sys.argv[2], "PNG", compress_level=1)
+rgb.resize((96, 54)).save(sys.argv[3], "PNG")
+' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
     fi
 
-    # Single clean awww call (uses ~/.cache/awww disk cache for fast repeat playback)
+    [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none >/dev/null 2>&1
     nohup awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 &
 else
     pkill -x hyprlax 2>/dev/null || true
