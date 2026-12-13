@@ -215,11 +215,7 @@ PY
     pkill -USR1 kitty 2>/dev/null
     pkill -USR2 waybar 2>/dev/null
     dunstctl reload 2>/dev/null
-    pkill -x cava-bg 2>/dev/null || true
-    pkill -f "cava -p /dev/stdin" 2>/dev/null || true
-    rm -f "$HOME/.config/cava-bg/daemon.pid"
-    sleep 0.15
-    cava-bg start >/dev/null 2>&1
+    # cava-bg hot-reloads config.toml natively
 }
 
 sync_now() {
@@ -244,6 +240,7 @@ sync_now() {
 
 sync_now
 while inotifywait -q -e close_write,moved_to,create ~/.config/hyprlax/ >/dev/null 2>&1; do
+    sleep 0.2
     sync_now
 done
 /home/xander/.local/bin/hyprlock-glitch >/dev/null 2>&1 &
