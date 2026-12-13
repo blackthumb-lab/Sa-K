@@ -9,6 +9,8 @@ CHOICE=$(echo "$CHOICE" | xargs)
 TARGET_IMAGE="$WALL_DIR/$CHOICE"
 
 mkdir -p "$HOME/.cache" "$THUMB_DIR"
+TOKEN=$(date +%s%N)
+echo "$TOKEN" > "$HOME/.cache/wall-switch-token"
 echo "$TARGET_IMAGE" > "$HOME/.cache/last-original-wall"
 
 update_hyprlax_path() {
@@ -28,19 +30,23 @@ os.replace(tmp, cfg)
 ' "$1"
 }
 
+ensure_awww() {
+    if ! pgrep -x awww-daemon >/dev/null; then
+        nohup awww-daemon >/dev/null 2>&1 & disown
+        for _ in {1..20}; do
+            awww query >/dev/null 2>&1 && break
+            sleep 0.05
+        done
+    fi
+}
+
 COLOR_SRC="$TARGET_IMAGE"
 CACHED_KITTY="$THUMB_DIR/${CHOICE}_kitty.conf"
+TRANSITION_ARGS=(--transition-type random --transition-duration 0.8 --transition-fps 60)
+
+ensure_awww
 
 if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
-    pkill -x hyprlax 2>/dev/null || true
-    # Restart awww-daemon cleanly so any in-flight GIF decode queue is flushed immediately
-    pkill -x awww-daemon 2>/dev/null || true
-    nohup awww-daemon >/dev/null 2>&1 & disown
-    for _ in {1..20}; do
-        awww query >/dev/null 2>&1 && break
-        sleep 0.05
-    done
-
     FRAME0="$THUMB_DIR/${CHOICE}.png"
     COLOR_SRC="$THUMB_DIR/${CHOICE}_tiny.png"
     if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
@@ -55,10 +61,17 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
 ' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
     fi
 
-    [ -f "$FRAME0" ] && awww img "$FRAME0" --transition-type none >/dev/null 2>&1
+    # 1. Play 0.8s random transition into Frame-0
+    pkill -x hyprlax 2>/dev/null || true
+    if [ -f "$FRAME0" ]; then
+        awww img "$FRAME0" "${TRANSITION_ARGS[@]}" >/dev/null 2>&1
+    fi
+
+    # 2. Stream full multi-frame GIF animation with automatic hyprlax Frame-0 fallback
     (
+        sleep 0.82
+        [ "$(cat "$HOME/.cache/wall-switch-token" 2>/dev/null)" != "$TOKEN" ] && exit 0
         if ! awww img "$TARGET_IMAGE" --transition-type none >/dev/null 2>&1 || ! pgrep -x awww-daemon >/dev/null; then
-            # awww panicked on this GIF: fall back immediately to Frame-0 on hyprlax so screen is never black
             pkill -x awww-daemon 2>/dev/null || true
             if [ -f "$FRAME0" ]; then
                 update_hyprlax_path "$FRAME0"
@@ -70,14 +83,18 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
         fi
     ) &
 else
+    # 1. Play 0.8s random transition via awww, then hand off to hyprlax for mouse parallax
     pkill -x hyprlax 2>/dev/null || true
-    pkill -x awww-daemon 2>/dev/null || true
+    awww img "$TARGET_IMAGE" "${TRANSITION_ARGS[@]}" >/dev/null 2>&1
     update_hyprlax_path "$TARGET_IMAGE"
-    sleep 0.05
-    nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+    (
+        sleep 0.85
+        [ "$(cat "$HOME/.cache/wall-switch-token" 2>/dev/null)" != "$TOKEN" ] && exit 0
+        nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+    ) &
 fi
 
-# Always write hyprlax.toml & directly trigger rmpc-sync so colors NEVER fail to update
+# Always write hyprlax.toml & directly trigger rmpc-sync so colors update reliably
 update_hyprlax_path "$TARGET_IMAGE"
 pkill -f '[r]mpc-sync' 2>/dev/null || true
 nohup /home/xander/.local/bin/rmpc-sync >/dev/null 2>&1 & disown
