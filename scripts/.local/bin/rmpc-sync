@@ -220,7 +220,13 @@ PY
 }
 
 sync_now() {
-    CURR_WALL=$(grep -oP '^path\s*=\s*"\K[^"]+' ~/.config/hyprlax/hyprlax.toml 2>/dev/null | head -n 1)
+    CURR_WALL=""
+    if [ -f "$HOME/.cache/last-original-wall" ]; then
+        CURR_WALL=$(head -n 1 "$HOME/.cache/last-original-wall" | xargs)
+    fi
+    if [ -z "$CURR_WALL" ] || [ ! -f "$CURR_WALL" ]; then
+        CURR_WALL=$(grep -oP '^path\s*=\s*"\K[^"]+' "$HOME/.config/hyprlax/hyprlax.toml" 2>/dev/null | head -n 1)
+    fi
     if [[ "${CURR_WALL,,}" == *.gif ]]; then
         BNAME=$(basename "$CURR_WALL")
         T_TINY="$HOME/.cache/wall-thumbs/${BNAME}_tiny.png"
@@ -240,8 +246,11 @@ sync_now() {
 }
 
 sync_now
-while inotifywait -q -e close_write,moved_to,create ~/.config/hyprlax/ >/dev/null 2>&1; do
-    sleep 0.2
+if [ "$1" = "--once" ]; then
+    exit 0
+fi
+
+while true; do
+    sleep 0.35
     sync_now
 done
-/home/xander/.local/bin/hyprlock-glitch >/dev/null 2>&1 &
