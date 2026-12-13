@@ -227,6 +227,20 @@ if os.path.isfile(cb_conf):
         cb_txt = cb_txt[:start] + new_pal + cb_txt[end:]
     with open(cb_conf, "w") as f:
         f.write(cb_txt)
+# 8. Push rich wallpaper colors directly to cava-bg live Unix socket (zero config.toml reload/freeze)
+import json, socket
+sock_path = os.path.expanduser("~/.config/cava-bg/runtime-color-update.sock")
+if os.path.exists(sock_path):
+    def hex_to_rgba(hx):
+        hx = hx.lstrip("#")
+        return [round(int(hx[:2], 16) / 255.0, 4), round(int(hx[2:4], 16) / 255.0, 4), round(int(hx[4:6], 16) / 255.0, 4), 1.0]
+    payload = json.dumps({"colors": [hex_to_rgba(c1), hex_to_rgba(c2), hex_to_rgba(c1), hex_to_rgba(c2)], "bar_alpha": 0.85}).encode("utf-8")
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as usock:
+            usock.sendto(payload, sock_path)
+    except Exception:
+        pass
+
 PY
     touch ~/.config/rmpc/config.ron
     pkill -USR1 kitty 2>/dev/null
