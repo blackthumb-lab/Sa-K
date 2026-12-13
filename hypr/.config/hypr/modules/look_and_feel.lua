@@ -66,7 +66,7 @@ hl.animation({ leaf = "fadeIn",              enabled = true,  speed = 2.4,  bezi
 hl.animation({ leaf = "fadeOut",             enabled = true,  speed = 2.0,  bezier = "silk" })
 hl.animation({ leaf = "fade",                enabled = true,  speed = 3.2,  bezier = "quick" })
 hl.animation({ leaf = "layers",              enabled = true,  speed = 3.6,  bezier = "silk" })
-hl.animation({ leaf = "layersIn",            enabled = true,  speed = 2.8,  bezier = "overshot",     style = "popin 92%" })
+hl.animation({ leaf = "layersIn",            enabled = true,  speed = 1.6,  bezier = "silk",         style = "popin 95%" })
 hl.animation({ leaf = "layersOut",           enabled = true,  speed = 2.2,  bezier = "silk",         style = "popin 94%" })
 hl.animation({ leaf = "fadeLayersIn",        enabled = true,  speed = 2.4,  bezier = "silk" })
 hl.animation({ leaf = "fadeLayersOut",       enabled = true,  speed = 2.0,  bezier = "silk" })
@@ -82,4 +82,3 @@ hl.animation({ leaf = "zoomFactor",          enabled = true,  speed = 6.5,  bezi
 hl.layer_rule({ match = { namespace = "rofi" },          blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ match = { namespace = "waybar.*" },        blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ match = { namespace = "notifications" }, blur = true, ignore_alpha = 0.2 })
-hl.layer_rule({ match = { namespace = "hyprlax" },       animation = "fade" })
