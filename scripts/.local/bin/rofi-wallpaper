@@ -2,7 +2,7 @@
 
 WALL_DIR="$HOME/Pictures/wallpapers"
 THUMB_DIR="$HOME/.cache/wall-thumbs"
-CHOICE=$(ls "$WALL_DIR" | grep -iE "\.(jpg|jpeg|png|webp|gif)$" | rofi -dmenu -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
+CHOICE=$(ls "$WALL_DIR" | grep -iE "\.(jpg|jpeg|png|webp|gif|mp4|webm)$" | rofi -dmenu -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
 [ -z "$CHOICE" ] && exit 0
 
 CHOICE=$(echo "$CHOICE" | xargs)
@@ -43,10 +43,31 @@ ensure_awww() {
 COLOR_SRC="$TARGET_IMAGE"
 CACHED_KITTY="$THUMB_DIR/${CHOICE}_kitty.conf"
 TRANSITION_ARGS=(--transition-type random --transition-duration 0.8 --transition-fps 60)
+EXT="${TARGET_IMAGE##*.}"
+EXT_LOWER="${EXT,,}"
 
 ensure_awww
 
-if [[ "${TARGET_IMAGE,,}" == *.gif ]]; then
+if [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]]; then
+    FRAME0="$THUMB_DIR/${CHOICE}.png"
+    COLOR_SRC="$THUMB_DIR/${CHOICE}_tiny.png"
+    if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
+        ffmpeg -y -i "$TARGET_IMAGE" -vframes 1 -q:v 2 "$FRAME0" >/dev/null 2>&1
+        ffmpeg -y -i "$FRAME0" -vf "scale=96:54" "$COLOR_SRC" >/dev/null 2>&1 || COLOR_SRC="$FRAME0"
+    fi
+
+    pkill -x hyprlax 2>/dev/null || true
+    pkill -x mpvpaper 2>/dev/null || true
+    if [ -f "$FRAME0" ]; then
+        awww img "$FRAME0" "${TRANSITION_ARGS[@]}" >/dev/null 2>&1
+    fi
+
+    (
+        sleep 0.82
+        [ "$(cat "$HOME/.cache/wall-switch-token" 2>/dev/null)" != "$TOKEN" ] && exit 0
+        mpvpaper -f -p -l background -o "hwdec=auto no-audio loop panscan=1.0" eDP-1 "$TARGET_IMAGE" >/dev/null 2>&1
+    ) &
+elif [[ "$EXT_LOWER" == "gif" ]]; then
     FRAME0="$THUMB_DIR/${CHOICE}.png"
     COLOR_SRC="$THUMB_DIR/${CHOICE}_tiny.png"
     if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
@@ -61,13 +82,12 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
 ' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
     fi
 
-    # 1. Play 0.8s random transition into Frame-0
     pkill -x hyprlax 2>/dev/null || true
+    pkill -x mpvpaper 2>/dev/null || true
     if [ -f "$FRAME0" ]; then
         awww img "$FRAME0" "${TRANSITION_ARGS[@]}" >/dev/null 2>&1
     fi
 
-    # 2. Stream full multi-frame GIF animation with automatic hyprlax Frame-0 fallback
     (
         sleep 0.82
         [ "$(cat "$HOME/.cache/wall-switch-token" 2>/dev/null)" != "$TOKEN" ] && exit 0
@@ -83,8 +103,8 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
         fi
     ) &
 else
-    # 1. Play 0.8s random transition via awww, then hand off to hyprlax for mouse parallax
     pkill -x hyprlax 2>/dev/null || true
+    pkill -x mpvpaper 2>/dev/null || true
     awww img "$TARGET_IMAGE" "${TRANSITION_ARGS[@]}" >/dev/null 2>&1
     update_hyprlax_path "$TARGET_IMAGE"
     (
@@ -94,8 +114,10 @@ else
     ) &
 fi
 
-# Always write hyprlax.toml & directly trigger rmpc-sync so colors update reliably
-update_hyprlax_path "$TARGET_IMAGE"
+# Always write hyprlax.toml (using Frame-0 for videos so magick extracts colors cleanly) & trigger rmpc-sync
+SYNC_IMG="$TARGET_IMAGE"
+[[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]] && [ -f "$FRAME0" ] && SYNC_IMG="$FRAME0"
+update_hyprlax_path "$SYNC_IMG"
 pkill -f '[r]mpc-sync' 2>/dev/null || true
 nohup /home/xander/.local/bin/rmpc-sync >/dev/null 2>&1 & disown
 
