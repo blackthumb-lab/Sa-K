@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 LOCK_FILE="$HOME/.local/share/rofi-wifi-locked"
+PIN_FILE="$HOME/.local/share/rofi-wifi-pin"
 mkdir -p "$(dirname "$LOCK_FILE")"
 touch "$LOCK_FILE"
 
@@ -23,13 +24,42 @@ rofi_input() {
 
 strip_ansi() { sed -E 's/\x1B\[[0-9;]*[mK]//g'; }
 is_locked() { grep -Fxq "$1" "$LOCK_FILE"; }
+hash_pin() { printf '%s' "$1" | sha256sum | awk '{print $1}'; }
+
+set_lock_pin() {
+    local p1 p2
+    if [ -s "$PIN_FILE" ]; then
+        local cur
+        cur=$(rofi_input "Current Wi-Fi Lock Passcode: " "-password")
+        [ -z "$cur" ] && return 1
+        if [ "$(hash_pin "$cur")" != "$(cat "$PIN_FILE")" ]; then
+            notify-send -u normal "Wi-Fi" "Wrong current passcode"
+            return 1
+        fi
+    fi
+    p1=$(rofi_input "New Wi-Fi Lock Passcode: " "-password")
+    [ -z "$p1" ] && return 1
+    p2=$(rofi_input "Confirm Wi-Fi Lock Passcode: " "-password")
+    if [ "$p1" != "$p2" ]; then
+        notify-send -u normal "Wi-Fi" "Passcodes did not match"
+        return 1
+    fi
+    hash_pin "$p1" > "$PIN_FILE"
+    chmod 600 "$PIN_FILE"
+    notify-send -u low "Wi-Fi" "Custom Wi-Fi lock passcode saved"
+    return 0
+}
 
 toggle_lock() {
     local ssid="$1"
     if is_locked "$ssid"; then
-        grep -Fxv "$ssid" "$LOCK_FILE" > "${LOCK_FILE}.tmp" && mv "${LOCK_FILE}.tmp" "$LOCK_FILE"
+        grep -Fxv "$ssid" "$LOCK_FILE" > "${LOCK_FILE}.tmp" || true
+        mv "${LOCK_FILE}.tmp" "$LOCK_FILE"
         notify-send -u low "Wi-Fi" "Password lock OFF for $ssid"
     else
+        if [ ! -s "$PIN_FILE" ]; then
+            set_lock_pin || return 1
+        fi
         echo "$ssid" >> "$LOCK_FILE"
         iwctl known-networks "$ssid" set-property AutoConnect no >/dev/null 2>&1
         notify-send -u low "Wi-Fi" "Password lock ON for $ssid (Auto-Connect disabled)"
@@ -52,18 +82,36 @@ DEV=$(iwctl device list | strip_ansi | awk '/station/ {print $1; exit}')
 
 connect_locked_verify() {
     local ssid="$1" pass
-    pass=$(rofi_input "Locked Wi-Fi Password ($ssid): " "-password")
+    if [ ! -s "$PIN_FILE" ]; then
+        set_lock_pin || return 1
+    fi
+    pass=$(rofi_input "Enter Wi-Fi Lock Passcode ($ssid): " "-password")
     [ -z "$pass" ] && return 1
-    notify-send -u low "Wi-Fi" "Verifying & connecting to $ssid..."
-    iwctl station "$DEV" disconnect >/dev/null 2>&1
-    iwctl known-networks "$ssid" forget >/dev/null 2>&1
-    if iwctl --passphrase "$pass" station "$DEV" connect "$ssid" >/dev/null 2>&1; then
+    if [ "$(hash_pin "$pass")" != "$(cat "$PIN_FILE")" ]; then
+        notify-send -u normal "Wi-Fi" "Wrong Wi-Fi lock passcode"
+        return 1
+    fi
+    notify-send -u low "Wi-Fi" "Unlocked! Connecting to $ssid..."
+    if iwctl station "$DEV" connect "$ssid" >/dev/null 2>&1; then
         iwctl known-networks "$ssid" set-property AutoConnect no >/dev/null 2>&1
         notify-send -u low "Wi-Fi" "Connected to $ssid"
         return 0
     fi
-    notify-send -u normal "Wi-Fi" "Wrong password for $ssid"
+    notify-send -u normal "Wi-Fi" "Failed to connect to $ssid"
     return 1
+}
+
+verify_pin_gate() {
+    local label="$1"
+    [ ! -s "$PIN_FILE" ] && return 0
+    local pass
+    pass=$(rofi_input "$label: " "-password")
+    [ -z "$pass" ] && return 1
+    if [ "$(hash_pin "$pass")" != "$(cat "$PIN_FILE")" ]; then
+        notify-send -u normal "Wi-Fi" "Wrong Wi-Fi lock passcode"
+        return 1
+    fi
+    return 0
 }
 
 manage_saved() {
@@ -99,11 +147,20 @@ for l in [x.rstrip("\n") for x in sys.stdin][4:]:
                     notify-send -u low "Wi-Fi" "Connecting to $PICK..."
                     iwctl station "$DEV" connect "$PICK" >/dev/null 2>&1 && notify-send -u low "Wi-Fi" "Connected to $PICK" || notify-send -u normal "Wi-Fi" "Failed ($PICK)"
                 }; return ;;
-            *"Require Password"*) toggle_lock "$PICK" ;;
-            *"Auto-Connect"*)     toggle_autoconnect "$PICK" ;;
+            *"Require Password"*)
+                if is_locked "$PICK"; then
+                    verify_pin_gate "Enter Passcode to Unlock ($PICK)" && toggle_lock "$PICK"
+                else
+                    toggle_lock "$PICK"
+                fi ;;
+            *"Auto-Connect"*) toggle_autoconnect "$PICK" ;;
             *"Forget"*)
+                if is_locked "$PICK"; then
+                    verify_pin_gate "Enter Passcode to Forget ($PICK)" || continue
+                fi
                 iwctl known-networks "$PICK" forget >/dev/null 2>&1
-                grep -Fxv "$PICK" "$LOCK_FILE" > "${LOCK_FILE}.tmp" && mv "${LOCK_FILE}.tmp" "$LOCK_FILE"
+                grep -Fxv "$PICK" "$LOCK_FILE" > "${LOCK_FILE}.tmp" || true
+                mv "${LOCK_FILE}.tmp" "$LOCK_FILE"
                 notify-send -u low "Wi-Fi" "Forgot $PICK" ;;
         esac
     done
@@ -136,20 +193,20 @@ while true; do
     BLOCKED=$(rfkill list wifi | awk '/Soft blocked:/ {print $3; exit}')
     POWERED=$(iwctl device "$DEV" show | strip_ansi | awk '/Powered/ {print $2; exit}')
     if [ "$BLOCKED" = "yes" ] || [ "$POWERED" != "on" ]; then
-        CHOICE=$(rofi_menu "$ WI-FI (OFF) > " 3 "    Enable Wi-Fi\n    Saved Networks")
+        CHOICE=$(rofi_menu "$ WI-FI (OFF) > " 4 "    Enable Wi-Fi\n    Saved Networks\n    Set / Change Lock Passcode")
         [ -z "$CHOICE" ] && exit 0
-        if [[ "$CHOICE" == *"Enable Wi-Fi"* ]]; then
-            rfkill unblock wifi
-            iwctl device "$DEV" set-property Powered on >/dev/null 2>&1
-            notify-send -u low "Wi-Fi" "Enabled ($DEV)"
-            sleep 1
-            iwctl station "$DEV" scan >/dev/null 2>&1
-            sleep 1
-            continue
-        elif [[ "$CHOICE" == *"Saved Networks"* ]]; then
-            manage_saved
-            continue
-        fi
+        case "$CHOICE" in
+            *"Enable Wi-Fi"*)
+                rfkill unblock wifi
+                iwctl device "$DEV" set-property Powered on >/dev/null 2>&1
+                notify-send -u low "Wi-Fi" "Enabled ($DEV)"
+                sleep 1
+                iwctl station "$DEV" scan >/dev/null 2>&1
+                sleep 1 ;;
+            *"Saved Networks"*) manage_saved ;;
+            *"Lock Passcode"*)  set_lock_pin ;;
+        esac
+        continue
     fi
 
     NETS=$(iwctl station "$DEV" get-networks | strip_ansi | python3 -c '
@@ -167,8 +224,8 @@ for l in [x.rstrip("\n") for x in sys.stdin][4:]:
         print(f"{mark}  {ssid:<28}  {len(stars)}/4  [{sec}]")
 ')
 
-    HEADER="    Rescan Networks\n    Saved Networks\n    Connect Hidden / QR String\n    Disable Wi-Fi"
-    CHOICE=$(rofi_menu "$ WI-FI ($DEV) > " 12 "$HEADER\n$NETS")
+    HEADER="    Rescan Networks\n    Saved Networks\n    Set / Change Lock Passcode\n    Connect Hidden / QR String\n    Disable Wi-Fi"
+    CHOICE=$(rofi_menu "$ WI-FI ($DEV) > " 13 "$HEADER\n$NETS")
     [ -z "$CHOICE" ] && exit 0
 
     case "$CHOICE" in
@@ -179,6 +236,9 @@ for l in [x.rstrip("\n") for x in sys.stdin][4:]:
             continue ;;
         *"Saved Networks"*)
             manage_saved
+            continue ;;
+        *"Lock Passcode"*)
+            set_lock_pin
             continue ;;
         *"Connect Hidden"*)
             connect_hidden
@@ -198,10 +258,18 @@ for l in [x.rstrip("\n") for x in sys.stdin][4:]:
 
                 ACT=$(rofi_menu "$ $SSID > " 5 "  Back\n$LOCK_LBL\n$TOGGLE_LBL\n    Disconnect\n    Forget Network")
                 case "$ACT" in
-                    *"Require Password"*) toggle_lock "$SSID" ;;
-                    *"Auto-Connect"*)     toggle_autoconnect "$SSID" ;;
-                    *"Disconnect"*)       iwctl station "$DEV" disconnect >/dev/null && notify-send -u low "Wi-Fi" "Disconnected $SSID" ;;
+                    *"Require Password"*)
+                        if is_locked "$SSID"; then
+                            verify_pin_gate "Enter Passcode to Unlock ($SSID)" && toggle_lock "$SSID"
+                        else
+                            toggle_lock "$SSID"
+                        fi ;;
+                    *"Auto-Connect"*) toggle_autoconnect "$SSID" ;;
+                    *"Disconnect"*)   iwctl station "$DEV" disconnect >/dev/null && notify-send -u low "Wi-Fi" "Disconnected $SSID" ;;
                     *"Forget"*)
+                        if is_locked "$SSID"; then
+                            verify_pin_gate "Enter Passcode to Forget ($SSID)" || exit 0
+                        fi
                         iwctl known-networks "$SSID" forget >/dev/null
                         grep -Fxv "$SSID" "$LOCK_FILE" > "${LOCK_FILE}.tmp" || true
                         mv "${LOCK_FILE}.tmp" "$LOCK_FILE"
