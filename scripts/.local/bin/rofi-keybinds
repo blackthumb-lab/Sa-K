@@ -3,23 +3,29 @@
 CACHE="$HOME/.cache/rofi-keybinds.txt"
 mkdir -p "$HOME/.cache"
 
-if [ ! -f "$CACHE" ]; then
-    cat << 'LIST' > "$CACHE"
+cat << 'LIST' > "$CACHE"
 [APPS & MENUS]
-Super + D               Rofi App Launcher
+Super + H               Rofi Hub (Master Nested Menu)
 Super + Space           Rofi TUI Menu (btop, rmpc, sys-optimize)
+Super + K               Quick Commands & Utilities
+Super + ,               Control Center (Wi-Fi, Bluetooth, Audio, Display)
 Super + /               Searchable Keybind Cheat-Sheet
 Super + Q               Open Kitty Terminal
 Super + E               Open Dolphin File Manager
 Super + Shift + V       Rofi Clipboard History
 Super + X               Rofi Power Menu
 Print                   Rofi Screenshot Menu
+Super + Shift + R       Rofi Screen & Audio Recorder
 Super + O               Instant Region Screenshot (Copy & Save)
 Super + P               Live Screen Color Picker (#HEX)
 
 [SCRATCHPADS & OVERVIEWS]
+Super + Z               Hyprtasking 2D Spatial Workspace Grid
+Super + Ctrl + HJKL     Navigate Hyprtasking Workspace Grid
+Super + Ctrl+Shift+HJKL Move Window Across Hyprtasking Grid
 Super + ~               Drop-Down Terminal (Pyprland)
 Super + Shift + M       Drop-Down rmpc Music Player + Lyrics
+Super + Alt + M         Music Cockpit (rmpc + Oscilloscope + Lyrics)
 Super + I               Drop-Down Offline AI (Qwen 2.5 3B)
 Super + Tab             Window Expose Overview (Pyprland)
 Super + S               Toggle Magic Scratchpad Workspace
@@ -37,6 +43,7 @@ Super + V               Toggle Single Window Floating / Tiled
 [2D INFINITE CANVAS (infinite-v2)]
 Super + Shift + D       Toggle All Windows: 2D Canvas / Tiled
 Super + Alt + Mouse     Pan Entire 2D Infinite Canvas
+Super + = / - / 0       Zoom In / Zoom Out / Reset 2D Camera
 Super + Arrows          Jump & Center Camera on Next Window
 Super + Shift + Arrows  Move Floating Window
 Super + Ctrl + Arrows   Resize Floating Window
@@ -52,6 +59,5 @@ Super + R               Reload Top Waybar & Floating Lyrics Bar
 Super + C               Close Active Window
 Super + M               Exit Hyprland Session
 LIST
-fi
 
 rofi -dmenu -i -theme "$HOME/.config/rofi/config.rasi" -p "Keybinds" -theme-str 'window { width: 720px; } listview { lines: 16; }' < "$CACHE"
