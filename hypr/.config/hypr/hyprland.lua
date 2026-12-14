@@ -21,8 +21,10 @@ end
 local function load_spatial_canvas()
     if hl.plugin and hl.plugin.load then
         hl.plugin.load("/home/xander/.local/lib/libhyprtasking.so")
+        hl.plugin.load("/home/xander/.local/lib/infinite-canvas.so")
     else
         hl.exec_cmd("hyprctl plugin load /home/xander/.local/lib/libhyprtasking.so")
+        hl.exec_cmd("hyprctl plugin load /home/xander/.local/lib/infinite-canvas.so")
     end
 end
 load_spatial_canvas()
