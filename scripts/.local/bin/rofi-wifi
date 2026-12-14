@@ -1,61 +1,87 @@
 #!/usr/bin/env bash
 
+LOCK_FILE="$HOME/.local/share/rofi-wifi-locked"
+mkdir -p "$(dirname "$LOCK_FILE")"
+touch "$LOCK_FILE"
+
 THEME_ARG=()
 for f in "$HOME/.config/rofi/tui-menu.rasi" "$HOME/.config/rofi/clipboard.rasi" "$HOME/.config/rofi/power.rasi" "$HOME/.config/rofi/config.rasi"; do
     [ -f "$f" ] && THEME_ARG=(-theme "$f") && break
 done
 
 rofi_menu() {
-    local prompt="$1"
-    local lines="${2:-10}"
+    local prompt="$1" lines="${2:-10}"
     shift 2
     printf '%b\n' "$@" | rofi -dmenu -modi "" -i "${THEME_ARG[@]}" -p "$prompt" \
-        -theme-str "configuration { show-icons: false; } window { width: 48%; } listview { lines: $lines; }"
+        -theme-str "configuration { show-icons: false; } window { width: 50%; } listview { lines: $lines; }"
 }
 
 rofi_input() {
-    local prompt="$1"
-    local extra="$2"
-    rofi -dmenu -modi "" $extra "${THEME_ARG[@]}" -p "$prompt" \
+    rofi -dmenu -modi "" $2 "${THEME_ARG[@]}" -p "$1" \
         -theme-str 'configuration { show-icons: false; } window { width: 38%; } listview { lines: 0; }'
 }
 
-strip_ansi() {
-    sed -E 's/\x1B\[[0-9;]*[mK]//g'
+strip_ansi() { sed -E 's/\x1B\[[0-9;]*[mK]//g'; }
+is_locked() { grep -Fxq "$1" "$LOCK_FILE"; }
+
+toggle_lock() {
+    local ssid="$1"
+    if is_locked "$ssid"; then
+        grep -Fxv "$ssid" "$LOCK_FILE" > "${LOCK_FILE}.tmp" && mv "${LOCK_FILE}.tmp" "$LOCK_FILE"
+        notify-send -u low "Wi-Fi" "Password lock OFF for $ssid"
+    else
+        echo "$ssid" >> "$LOCK_FILE"
+        iwctl known-networks "$ssid" set-property AutoConnect no >/dev/null 2>&1
+        notify-send -u low "Wi-Fi" "Password lock ON for $ssid (Auto-Connect disabled)"
+    fi
+}
+
+toggle_autoconnect() {
+    local ssid="$1"
+    is_locked "$ssid" && { notify-send -u normal "Wi-Fi" "Turn off Password Lock first to enable Auto-Connect"; return; }
+    local cur=$(iwctl known-networks "$ssid" show 2>/dev/null | strip_ansi | awk '/AutoConnect/ {print $2; exit}')
+    if [ "$cur" = "yes" ]; then
+        iwctl known-networks "$ssid" set-property AutoConnect no >/dev/null 2>&1 && notify-send -u low "Wi-Fi" "Auto-connect OFF for $ssid"
+    else
+        iwctl known-networks "$ssid" set-property AutoConnect yes >/dev/null 2>&1 && notify-send -u low "Wi-Fi" "Auto-connect ON for $ssid"
+    fi
 }
 
 DEV=$(iwctl device list | strip_ansi | awk '/station/ {print $1; exit}')
 [ -z "$DEV" ] && DEV="wlan0"
 
-toggle_autoconnect() {
-    local ssid="$1"
-    local cur
-    cur=$(iwctl known-networks "$ssid" show 2>/dev/null | strip_ansi | awk '/AutoConnect/ {print $2; exit}')
-    if [ "$cur" = "yes" ]; then
-        iwctl known-networks "$ssid" set-property AutoConnect no >/dev/null 2>&1 \
-            && notify-send -u low "Wi-Fi" "Auto-connect OFF for $ssid"
-    else
-        iwctl known-networks "$ssid" set-property AutoConnect yes >/dev/null 2>&1 \
-            && notify-send -u low "Wi-Fi" "Auto-connect ON for $ssid"
+connect_locked_verify() {
+    local ssid="$1" pass
+    pass=$(rofi_input "Locked Wi-Fi Password ($ssid): " "-password")
+    [ -z "$pass" ] && return 1
+    notify-send -u low "Wi-Fi" "Verifying & connecting to $ssid..."
+    iwctl station "$DEV" disconnect >/dev/null 2>&1
+    iwctl known-networks "$ssid" forget >/dev/null 2>&1
+    if iwctl --passphrase "$pass" station "$DEV" connect "$ssid" >/dev/null 2>&1; then
+        iwctl known-networks "$ssid" set-property AutoConnect no >/dev/null 2>&1
+        notify-send -u low "Wi-Fi" "Connected to $ssid"
+        return 0
     fi
+    notify-send -u normal "Wi-Fi" "Wrong password for $ssid"
+    return 1
 }
 
 manage_saved() {
     while true; do
         SAVED=$(iwctl known-networks list | strip_ansi | python3 -c '
-import re, subprocess, sys
-lines = [l.rstrip("\n") for l in sys.stdin]
-for l in lines[4:]:
+import os, re, subprocess, sys
+lock_file = os.path.expanduser("~/.local/share/rofi-wifi-locked")
+locked = set(open(lock_file, encoding="utf-8").read().splitlines()) if os.path.exists(lock_file) else set()
+for l in [x.rstrip("\n") for x in sys.stdin][4:]:
     s = l.strip()
-    if not s or set(s) <= {"-"}:
-        continue
+    if not s or set(s) <= {"-"}: continue
     m = re.match(r"^(.*?)\s{2,}(psk|open|8021x|wep)\b", s)
     if m:
         ssid = m.group(1).strip()
-        info = subprocess.run(["iwctl", "known-networks", ssid, "show"], capture_output=True, text=True).stdout
-        info = re.sub(r"\x1B\[[0-9;]*[mK]", "", info)
+        info = re.sub(r"\x1B\[[0-9;]*[mK]", "", subprocess.run(["iwctl", "known-networks", ssid, "show"], capture_output=True, text=True).stdout)
         ac = "ON" if re.search(r"AutoConnect\s+yes", info) else "OFF"
-        print(f"{ssid:<28}  [Auto: {ac}]")
+        lk = " · LOCKED" if ssid in locked else ""
+        print(f"{ssid:<26}  [Auto: {ac}{lk}]")
 ')
         [ -z "$SAVED" ] && { notify-send -u low "Wi-Fi" "No saved networks in iwd"; return; }
         PICK_LINE=$(rofi_menu "$ SAVED WI-FI > " 8 "  Back\n$SAVED")
@@ -63,26 +89,22 @@ for l in lines[4:]:
 
         PICK=$(echo "$PICK_LINE" | sed -E 's/[[:space:]]+\[Auto:.*$//' | xargs)
         AC_STATE=$(echo "$PICK_LINE" | grep -oP '\[Auto: \K(ON|OFF)')
-        TOGGLE_LBL="    Turn Auto-Connect ON"
-        [ "$AC_STATE" = "ON" ] && TOGGLE_LBL="    Turn Auto-Connect OFF"
+        TOGGLE_LBL="    Turn Auto-Connect ON"; [ "$AC_STATE" = "ON" ] && TOGGLE_LBL="    Turn Auto-Connect OFF"
+        LOCK_LBL="    Require Password: ON"; is_locked "$PICK" && LOCK_LBL="    Require Password: OFF"
 
-        ACT=$(rofi_menu "$ $PICK (Auto: $AC_STATE) > " 4 "  Back\n    Connect\n$TOGGLE_LBL\n    Forget Network")
+        ACT=$(rofi_menu "$ $PICK > " 5 "  Back\n    Connect\n$LOCK_LBL\n$TOGGLE_LBL\n    Forget Network")
         case "$ACT" in
             *"Connect"*)
-                notify-send -u low "Wi-Fi" "Connecting to $PICK..."
-                iwctl station "$DEV" connect "$PICK" >/dev/null 2>&1 \
-                    && notify-send -u low "Wi-Fi" "Connected to $PICK" \
-                    || notify-send -u normal "Wi-Fi" "Failed to connect to $PICK"
-                return
-                ;;
-            *"Auto-Connect"*)
-                toggle_autoconnect "$PICK"
-                continue
-                ;;
+                is_locked "$PICK" && connect_locked_verify "$PICK" || {
+                    notify-send -u low "Wi-Fi" "Connecting to $PICK..."
+                    iwctl station "$DEV" connect "$PICK" >/dev/null 2>&1 && notify-send -u low "Wi-Fi" "Connected to $PICK" || notify-send -u normal "Wi-Fi" "Failed ($PICK)"
+                }; return ;;
+            *"Require Password"*) toggle_lock "$PICK" ;;
+            *"Auto-Connect"*)     toggle_autoconnect "$PICK" ;;
             *"Forget"*)
-                iwctl known-networks "$PICK" forget >/dev/null 2>&1 && notify-send -u low "Wi-Fi" "Forgot $PICK"
-                continue
-                ;;
+                iwctl known-networks "$PICK" forget >/dev/null 2>&1
+                grep -Fxv "$PICK" "$LOCK_FILE" > "${LOCK_FILE}.tmp" && mv "${LOCK_FILE}.tmp" "$LOCK_FILE"
+                notify-send -u low "Wi-Fi" "Forgot $PICK" ;;
         esac
     done
 }
@@ -131,19 +153,18 @@ while true; do
     fi
 
     NETS=$(iwctl station "$DEV" get-networks | strip_ansi | python3 -c '
-import re, sys
-lines = [l.rstrip("\n") for l in sys.stdin]
-for l in lines[4:]:
-    if not l.strip() or set(l.strip()) <= {"-"}:
-        continue
+import os, re, sys
+lock_file = os.path.expanduser("~/.local/share/rofi-wifi-locked")
+locked = set(open(lock_file, encoding="utf-8").read().splitlines()) if os.path.exists(lock_file) else set()
+for l in [x.rstrip("\n") for x in sys.stdin][4:]:
+    if not l.strip() or set(l.strip()) <= {"-"}: continue
     connected = ">" in l[:4]
     clean = re.sub(r"^[>\s]+", "", l)
     m = re.match(r"^(.*?)\s{2,}(psk|open|8021x|wep)\s+(\*+)$", clean)
     if m:
         ssid, sec, stars = m.group(1).strip(), m.group(2).upper(), m.group(3)
-        mark = "✔" if connected else " "
-        bars = f"{len(stars)}/4"
-        print(f"{mark}  {ssid:<28}  {bars}  [{sec}]")
+        mark = "✔" if connected else ("" if ssid in locked else " ")
+        print(f"{mark}  {ssid:<28}  {len(stars)}/4  [{sec}]")
 ')
 
     HEADER="    Rescan Networks\n    Saved Networks\n    Connect Hidden / QR String\n    Disable Wi-Fi"
@@ -155,35 +176,42 @@ for l in lines[4:]:
             notify-send -u low "Wi-Fi" "Scanning networks..."
             iwctl station "$DEV" scan >/dev/null 2>&1
             sleep 1.5
-            continue
-            ;;
+            continue ;;
         *"Saved Networks"*)
             manage_saved
-            continue
-            ;;
+            continue ;;
         *"Connect Hidden"*)
             connect_hidden
-            exit 0
-            ;;
+            exit 0 ;;
         *"Disable Wi-Fi"*)
             iwctl station "$DEV" disconnect >/dev/null 2>&1
             iwctl device "$DEV" set-property Powered off >/dev/null 2>&1
             notify-send -u low "Wi-Fi" "Disabled"
-            exit 0
-            ;;
+            exit 0 ;;
         *)
-            SSID=$(echo "$CHOICE" | sed -E 's/^[✔ ][[:space:]]+//; s/[[:space:]]+[1-4]\/4[[:space:]]+\[.*$//' | xargs)
+            SSID=$(echo "$CHOICE" | sed -E 's/^[✔ ][[:space:]]+//; s/[[:space:]]+[1-4]\/4[[:space:]]+\[.*$//' | xargs)
             [ -z "$SSID" ] && exit 0
             if [[ "$CHOICE" == ✔* ]]; then
                 AC_CUR=$(iwctl known-networks "$SSID" show 2>/dev/null | strip_ansi | awk '/AutoConnect/ {print $2; exit}')
-                TOGGLE_LBL="    Turn Auto-Connect ON"
-                [ "$AC_CUR" = "yes" ] && TOGGLE_LBL="    Turn Auto-Connect OFF"
-                ACT=$(rofi_menu "$ $SSID > " 4 "  Back\n$TOGGLE_LBL\n    Disconnect\n    Forget Network")
+                TOGGLE_LBL="    Turn Auto-Connect ON"; [ "$AC_CUR" = "yes" ] && TOGGLE_LBL="    Turn Auto-Connect OFF"
+                LOCK_LBL="    Require Password: ON"; is_locked "$SSID" && LOCK_LBL="    Require Password: OFF"
+
+                ACT=$(rofi_menu "$ $SSID > " 5 "  Back\n$LOCK_LBL\n$TOGGLE_LBL\n    Disconnect\n    Forget Network")
                 case "$ACT" in
-                    *"Auto-Connect"*) toggle_autoconnect "$SSID" ;;
-                    *"Disconnect"*)   iwctl station "$DEV" disconnect >/dev/null && notify-send -u low "Wi-Fi" "Disconnected $SSID" ;;
-                    *"Forget"*)       iwctl known-networks "$SSID" forget >/dev/null && notify-send -u low "Wi-Fi" "Forgot $SSID" ;;
+                    *"Require Password"*) toggle_lock "$SSID" ;;
+                    *"Auto-Connect"*)     toggle_autoconnect "$SSID" ;;
+                    *"Disconnect"*)       iwctl station "$DEV" disconnect >/dev/null && notify-send -u low "Wi-Fi" "Disconnected $SSID" ;;
+                    *"Forget"*)
+                        iwctl known-networks "$SSID" forget >/dev/null
+                        grep -Fxv "$SSID" "$LOCK_FILE" > "${LOCK_FILE}.tmp" || true
+                        mv "${LOCK_FILE}.tmp" "$LOCK_FILE"
+                        notify-send -u low "Wi-Fi" "Forgot $SSID" ;;
                 esac
+                exit 0
+            fi
+
+            if is_locked "$SSID"; then
+                connect_locked_verify "$SSID"
                 exit 0
             fi
 
@@ -212,7 +240,6 @@ for l in lines[4:]:
                         || notify-send -u normal "Wi-Fi" "Wrong password or failed ($SSID)"
                 fi
             fi
-            exit 0
-            ;;
+            exit 0 ;;
     esac
 done
