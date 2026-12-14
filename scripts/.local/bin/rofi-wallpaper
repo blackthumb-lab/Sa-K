@@ -2,13 +2,14 @@
 
 WALL_DIR="$HOME/Pictures/wallpapers"
 THUMB_DIR="$HOME/.cache/wall-thumbs"
+FROST_DIR="$HOME/.cache/wall-frost"
 CHOICE=$(ls "$WALL_DIR" | grep -iE "\.(jpg|jpeg|png|webp|gif|mp4|webm)$" | rofi -dmenu -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
 [ -z "$CHOICE" ] && exit 0
 
 CHOICE=$(echo "$CHOICE" | xargs)
 TARGET_IMAGE="$WALL_DIR/$CHOICE"
 
-mkdir -p "$HOME/.cache" "$THUMB_DIR"
+mkdir -p "$HOME/.cache" "$THUMB_DIR" "$FROST_DIR"
 TOKEN=$(date +%s%N)
 echo "$TOKEN" > "$HOME/.cache/wall-switch-token"
 echo "$TARGET_IMAGE" > "$HOME/.cache/last-original-wall"
@@ -40,6 +41,28 @@ ensure_awww() {
     fi
 }
 
+auto_frost_if_needed() {
+    local src="$1"
+    local name="$2"
+    local out="$FROST_DIR/${name}.png"
+    if [ -f "$out" ] && [ "$out" -nt "$src" ]; then
+        echo "$out"
+        return
+    fi
+
+    local needs_frost
+    needs_frost=$(magick "$src" -format "%[fx:(w/h < 1.45 || w/h > 2.15) ? 1 : 0]" info: 2>/dev/null)
+    if [ "$needs_frost" = "1" ]; then
+        magick \
+            \( "$src" -resize 1920x1080^ -gravity center -extent 1920x1080 -blur 0x26 -modulate 82,112,100 \) \
+            \( "$src" -resize 1780x960 -unsharp 0x0.75+0.75+0.008 -bordercolor "#141414" -border 2 \
+               \( +clone -background black -shadow 75x18+0+10 \) +swap -background none -layers merge +repage \) \
+            -gravity center -composite "$out" >/dev/null 2>&1 && { echo "$out"; return; }
+    fi
+    echo "$src"
+}
+
+DISPLAY_IMG=""
 COLOR_SRC="$TARGET_IMAGE"
 CACHED_KITTY="$THUMB_DIR/${CHOICE}_kitty.conf"
 TRANSITION_ARGS=(--transition-type random --transition-duration 0.8 --transition-fps 60)
@@ -103,10 +126,13 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
         fi
     ) &
 else
+    DISPLAY_IMG=$(auto_frost_if_needed "$TARGET_IMAGE" "$CHOICE")
+    COLOR_SRC="$DISPLAY_IMG"
+
     pkill -x hyprlax 2>/dev/null || true
     pkill -x mpvpaper 2>/dev/null || true
-    awww img "$TARGET_IMAGE" "${TRANSITION_ARGS[@]}" >/dev/null 2>&1
-    update_hyprlax_path "$TARGET_IMAGE"
+    awww img "$DISPLAY_IMG" "${TRANSITION_ARGS[@]}" >/dev/null 2>&1
+    update_hyprlax_path "$DISPLAY_IMG"
     (
         sleep 0.85
         [ "$(cat "$HOME/.cache/wall-switch-token" 2>/dev/null)" != "$TOKEN" ] && exit 0
@@ -114,8 +140,8 @@ else
     ) &
 fi
 
-# Always write hyprlax.toml (using Frame-0 for videos so magick extracts colors cleanly) & trigger rmpc-sync
-SYNC_IMG="$TARGET_IMAGE"
+# Always write hyprlax.toml & trigger rmpc-sync
+SYNC_IMG="${DISPLAY_IMG:-$TARGET_IMAGE}"
 [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]] && [ -f "$FRAME0" ] && SYNC_IMG="$FRAME0"
 update_hyprlax_path "$SYNC_IMG"
 pkill -f '[r]mpc-sync' 2>/dev/null || true
