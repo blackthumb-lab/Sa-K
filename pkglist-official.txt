@@ -6,6 +6,8 @@ awww
 balena-etcher
 base
 base-devel
+bluez
+bluez-utils
 breeze
 brightnessctl
 btop
