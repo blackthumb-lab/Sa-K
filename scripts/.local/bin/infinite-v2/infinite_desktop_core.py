@@ -503,7 +503,11 @@ def get_cached_workspace_id():
             pass
     return _cached_workspace_id
 
-# Loop principal para arrastre de escritorio
+# Loop principal para arrastre de escritorio con inercia suave y auto-float
+vel_x = 0.0
+vel_y = 0.0
+auto_floated_ws = set()
+
 while True:
     time.sleep(0.016)
 
@@ -514,13 +518,23 @@ while True:
         acc_x = 0.0
         acc_y = 0.0
 
-    if not active_drag:
-        continue
+    if active_drag:
+        vel_x = dx * 0.75 + vel_x * 0.25
+        vel_y = dy * 0.75 + vel_y * 0.25
+        step_x, step_y = dx, dy
+    else:
+        vel_x *= 0.84
+        vel_y *= 0.84
+        if abs(vel_x) < 0.35 and abs(vel_y) < 0.35:
+            vel_x = 0.0
+            vel_y = 0.0
+            continue
+        step_x, step_y = vel_x, vel_y
 
-    idx = int(round(dx))
-    idy = int(round(dy))
+    idx_x = int(round(step_x))
+    idx_y = int(round(step_y))
 
-    if idx == 0 and idy == 0:
+    if idx_x == 0 and idx_y == 0:
         continue
 
     try:
@@ -530,14 +544,26 @@ while True:
 
         r = subprocess.run(['hyprctl', 'clients', '-j'], capture_output=True, text=True, timeout=0.1)
         clients = json.loads(r.stdout)
+        ws_clients = [w for w in clients if w.get('workspace', {}).get('id') == workspace_id]
+
+        # Auto-float tiled windows on first Super+Alt pan so infinite canvas works immediately
+        if active_drag and workspace_id not in auto_floated_ws:
+            tiled = [w for w in ws_clients if not w.get('floating')]
+            if tiled:
+                from hypr_ipc import toggle_floating_lua, batch
+                batch([toggle_floating_lua(w['address']) for w in tiled], timeout=2)
+                r = subprocess.run(['hyprctl', 'clients', '-j'], capture_output=True, text=True, timeout=0.1)
+                ws_clients = [w for w in json.loads(r.stdout) if w.get('workspace', {}).get('id') == workspace_id]
+            auto_floated_ws.add(workspace_id)
 
         exprs = []
-        for w in clients:
-            if w.get('floating') and w.get('workspace', {}).get('id') == workspace_id:
-                nx = w['at'][0] + idx
-                ny = w['at'][1] + idy
+        for w in ws_clients:
+            if w.get('floating'):
+                nx = w['at'][0] + idx_x
+                ny = w['at'][1] + idx_y
                 exprs.append(move_window_exact_lua(nx, ny, w['address']))
 
-        batch_async(exprs)
-    except Exception as e:
+        if exprs:
+            batch_async(exprs)
+    except Exception:
         pass
