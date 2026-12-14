@@ -40,7 +40,7 @@ hl.bind(mainMod .. " + G",         hl.dsp.exec_cmd(bin .. "gamemode-toggle"))
 hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd(bin .. "layout-cycle"))
 hl.bind(mainMod .. " + R",         hl.dsp.exec_cmd("/home/xander/.config/waybar/launch.sh"))
 hl.bind(mainMod .. " + X",         hl.dsp.exec_cmd(bin .. "rofi-power"))
-hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
 hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd(bin .. "nightlight-toggle"))
 hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd(bin .. "color-picker"))
 
@@ -154,4 +154,4 @@ for _, k in ipairs(hw_keys) do
 end
 
 -- Control Center Settings Menu
-hl.bind(mainMod .. " + comma", function() hl.exec_cmd("/home/xander/.local/bin/control-center") end)
+hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd(bin .. "control-center"))
