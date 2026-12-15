@@ -3,7 +3,6 @@
 ---------------------
 
 local mainMod     = "SUPER"
-end
 
 local bin         = "/home/xander/.local/bin/"
 local inf         = "/home/xander/.local/bin/infinite-v2/"
