@@ -32,3 +32,4 @@ local home = os.getenv("HOME") or "/home/xander"
 local xdg_data = os.getenv("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
 hl.env("XDG_DATA_DIRS", home .. "/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:" .. xdg_data)
 
+hl.env("EDITOR", "nvim")
