@@ -19,3 +19,6 @@ rules = [
     { mime = "audio/*", use = [ "play", "open" ] },
     { url = "*", use = [ "open", "edit" ] },
 ]
+
+[mgr]
+show_hidden = true
