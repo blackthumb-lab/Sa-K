@@ -180,6 +180,13 @@ interior=false
 inherits=PanelButtonCommand
 frame=false
 interior=false
+
+[ItemView]
+inherits=PanelButtonCommand
+text.color=#ffffff
+text.normal.color=#ffffff
+text.focus.color=#ffffff
+text.press.color=#0d0d0d
 """)
 
 base_svg = "/usr/share/Kvantum/KvArcDark/KvArcDark.svg"
@@ -261,6 +268,110 @@ kg_txt = open(kdeglobals, encoding="utf-8").read() if os.path.exists(kdeglobals)
 for sec in ("Colors:View", "Colors:Window", "Colors:Button", "Colors:Selection"):
     kg_txt = re.sub(rf'\[{re.escape(sec)}\][^\[]*', '', kg_txt, flags=re.DOTALL)
 kg_txt = kg_txt.rstrip() + "\n\n" + cs_sections
+with open(kdeglobals, "w", encoding="utf-8") as f:
+    f.write(kg_txt)
+
+# Set AccentColor in [General] of kdeglobals so Plasma 6 ColorScheme-Accent updates everywhere
+kg_txt = open(kdeglobals, encoding="utf-8").read()
+if "[General]" in kg_txt:
+    if re.search(r'^AccentColor=', kg_txt, flags=re.M):
+        kg_txt = re.sub(r'^AccentColor=.*$', f'AccentColor={c1_rgb}', kg_txt, flags=re.M)
+    else:
+        kg_txt = kg_txt.replace("[General]", f"[General]\nAccentColor={c1_rgb}", 1)
+else:
+    kg_txt = f"[General]\nAccentColor={c1_rgb}\n\n" + kg_txt
+
+# Generate WallpaperSync icon theme inheriting breeze-dark with recolored folder SVGs
+import glob
+icon_root = os.path.expanduser("~/.local/share/icons/WallpaperSync")
+os.makedirs(icon_root, exist_ok=True)
+with open(os.path.join(icon_root, "index.theme"), "w", encoding="utf-8") as f:
+    f.write("""[Icon Theme]
+Name=WallpaperSync
+Comment=Auto-tinted Breeze Dark folders
+Inherits=breeze-dark
+Directories=places/16,places/22,places/32,places/48,places/64,mimetypes/16,mimetypes/22,mimetypes/32,mimetypes/48,mimetypes/64
+
+[places/16]
+Size=16
+Context=Places
+Type=Fixed
+
+[places/22]
+Size=22
+Context=Places
+Type=Fixed
+
+[places/32]
+Size=32
+Context=Places
+Type=Fixed
+
+[places/48]
+Size=48
+Context=Places
+Type=Fixed
+
+[places/64]
+Size=64
+Context=Places
+Type=Fixed
+
+[mimetypes/16]
+Size=16
+Context=MimeTypes
+Type=Fixed
+
+[mimetypes/22]
+Size=22
+Context=MimeTypes
+Type=Fixed
+
+[mimetypes/32]
+Size=32
+Context=MimeTypes
+Type=Fixed
+
+[mimetypes/48]
+Size=48
+Context=MimeTypes
+Type=Fixed
+
+[mimetypes/64]
+Size=64
+Context=MimeTypes
+Type=Fixed
+""")
+
+for sz in ("16", "22", "32", "48", "64"):
+    src_dir = f"/usr/share/icons/breeze-dark/places/{sz}"
+    dst_dir = os.path.join(icon_root, "places", sz)
+    os.makedirs(dst_dir, exist_ok=True)
+    if os.path.isdir(src_dir):
+        for svg_path in glob.glob(os.path.join(src_dir, "folder*.svg")):
+            if os.path.islink(svg_path):
+                dst_link = os.path.join(dst_dir, os.path.basename(svg_path))
+                if os.path.lexists(dst_link):
+                    os.remove(dst_link)
+                os.symlink(os.readlink(svg_path), dst_link)
+            else:
+                s_data = open(svg_path, encoding="utf-8").read()
+                s_data = s_data.replace('id="current-color-scheme"', 'id="static-color-scheme"')
+                s_data = re.sub(r"#3daee9|#1d99f3|#2980b9", c1, s_data, flags=re.I)
+                s_data = re.sub(r"#1b89f3|#147eb8", c2, s_data, flags=re.I)
+                with open(os.path.join(dst_dir, os.path.basename(svg_path)), "w", encoding="utf-8") as out_f:
+                    out_f.write(s_data)
+    mime_dir = os.path.join(icon_root, "mimetypes", sz)
+    os.makedirs(mime_dir, exist_ok=True)
+    inode_link = os.path.join(mime_dir, "inode-directory.svg")
+    if os.path.lexists(inode_link):
+        os.remove(inode_link)
+    os.symlink(f"../../places/{sz}/folder.svg", inode_link)
+
+if "[Icons]" in kg_txt:
+    kg_txt = re.sub(r'(\[Icons\][^\[]*Theme=)[^\n]+', r'\g<1>WallpaperSync', kg_txt, flags=re.DOTALL)
+else:
+    kg_txt = kg_txt.rstrip() + "\n\n[Icons]\nTheme=WallpaperSync\n"
 with open(kdeglobals, "w", encoding="utf-8") as f:
     f.write(kg_txt)
 
