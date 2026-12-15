@@ -1,0 +1,29 @@
+[mgr]
+cwd = { fg = "#527F9E", bold = true }
+hovered = { fg = "#0d0d0d", bg = "#527F9E", bold = true }
+preview_hovered = { underline = true }
+find_keyword = { fg = "#527F9E", bold = true, italic = true }
+find_position = { fg = "#527F9E", bg = "reset", bold = true }
+marker_copied = { fg = "#527F9E", bg = "#527F9E" }
+marker_cut = { fg = "#ff3858", bg = "#ff3858" }
+marker_marked = { fg = "#527F9E", bg = "#527F9E" }
+marker_selected = { fg = "#527F9E", bg = "#527F9E" }
+tab_active = { fg = "#0d0d0d", bg = "#527F9E", bold = true }
+tab_inactive = { fg = "#cdd6f4", bg = "#181825" }
+border_symbol = "│"
+border_style = { fg = "#527F9E" }
+
+[status]
+separator_open = ""
+separator_close = ""
+mode_normal = { fg = "#0d0d0d", bg = "#527F9E", bold = true }
+mode_select = { fg = "#0d0d0d", bg = "#527F9E", bold = true }
+mode_unset = { fg = "#0d0d0d", bg = "#ff3858", bold = true }
+
+[filetype]
+rules = [
+    { mime = "image/*", fg = "#527F9E" },
+    { mime = "video/*", fg = "#527F9E" },
+    { mime = "audio/*", fg = "#527F9E" },
+    { url = "*/", fg = "#527F9E", bold = true },
+]

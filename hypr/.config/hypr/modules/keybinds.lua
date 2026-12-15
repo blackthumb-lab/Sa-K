@@ -7,7 +7,7 @@ local mainMod     = "SUPER"
 local bin         = "/home/xander/.local/bin/"
 local inf         = "/home/xander/.local/bin/infinite-v2/"
 local terminal    = "kitty"
-local fileManager = "dolphin"
+local fileManager = "kitty -e yazi"
 
 ---------------------
 ---- KEYBINDINGS ----

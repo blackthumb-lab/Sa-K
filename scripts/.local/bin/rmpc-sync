@@ -379,6 +379,41 @@ cache_file = os.path.expanduser("~/.cache/icon-cache.kcache")
 if os.path.exists(cache_file):
     os.remove(cache_file)
 
+# 6c. Write Yazi terminal file manager theme synced to active wallpaper
+yazi_dir = os.path.expanduser("~/.config/yazi")
+os.makedirs(yazi_dir, exist_ok=True)
+with open(os.path.join(yazi_dir, "theme.toml"), "w", encoding="utf-8") as f:
+    f.write(f"""[mgr]
+cwd = {{ fg = "{c1}", bold = true }}
+hovered = {{ fg = "#0d0d0d", bg = "{c1}", bold = true }}
+preview_hovered = {{ underline = true }}
+find_keyword = {{ fg = "{c2}", bold = true, italic = true }}
+find_position = {{ fg = "{c1}", bg = "reset", bold = true }}
+marker_copied = {{ fg = "{c2}", bg = "{c2}" }}
+marker_cut = {{ fg = "#ff3858", bg = "#ff3858" }}
+marker_marked = {{ fg = "{c1}", bg = "{c1}" }}
+marker_selected = {{ fg = "{c1}", bg = "{c1}" }}
+tab_active = {{ fg = "#0d0d0d", bg = "{c1}", bold = true }}
+tab_inactive = {{ fg = "#cdd6f4", bg = "#181825" }}
+border_symbol = "│"
+border_style = {{ fg = "{c1}" }}
+
+[status]
+separator_open = ""
+separator_close = ""
+mode_normal = {{ fg = "#0d0d0d", bg = "{c1}", bold = true }}
+mode_select = {{ fg = "#0d0d0d", bg = "{c2}", bold = true }}
+mode_unset = {{ fg = "#0d0d0d", bg = "#ff3858", bold = true }}
+
+[filetype]
+rules = [
+    {{ mime = "image/*", fg = "{c2}" }},
+    {{ mime = "video/*", fg = "{c1}" }},
+    {{ mime = "audio/*", fg = "{c2}" }},
+    {{ url = "*/", fg = "{c1}", bold = true }},
+]
+""")
+
 # 7. Write Hyprlock colors & current wallpaper
 hypr_dir = os.path.expanduser("~/.config/hypr")
 if os.path.isdir(hypr_dir):

@@ -16,6 +16,7 @@ python-imageio-ffmpeg
 python-pywal16
 python-screeninfo
 quickshell-git
+ripdrag
 rmpc-git
 spotify
 sptlrx

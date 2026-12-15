@@ -24,6 +24,8 @@ dunst
 efibootmgr
 extra-cmake-modules
 fastfetch
+fd
+ffmpegthumbnailer
 firefox
 flatpak
 fzf
@@ -99,6 +101,7 @@ qt6-wayland
 qt6ct
 quickshell-git
 reflector
+ripdrag
 rmpc-git
 rofi
 satty
@@ -147,5 +150,7 @@ xf86-video-amdgpu
 xf86-video-ati
 xf86-video-nouveau
 yay
+yazi
 yt-x
+zoxide
 zram-generator

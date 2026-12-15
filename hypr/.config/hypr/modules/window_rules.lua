@@ -66,3 +66,12 @@ hl.window_rule({
     no_shadow    = true,
     idle_inhibit = "focus",
 })
+
+-- Floating drag-and-drop card for yazi (Ctrl+D)
+hl.window_rule({
+    name   = "ripdrag-float",
+    match  = { class = "^(ripdrag)$" },
+    float  = true,
+    pin    = true,
+    center = true,
+})
