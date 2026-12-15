@@ -202,6 +202,72 @@ if os.path.isfile(dunstrc):
     with open(dunstrc, "w") as f:
         f.write(d_txt)
 
+# 6b. Sync KDE color-scheme & breeze-dark folder highlight color
+def hex_to_rgb_csv(h):
+    h = h.lstrip("#")
+    return f"{int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)}"
+
+c1_rgb = hex_to_rgb_csv(c1)
+c2_rgb = hex_to_rgb_csv(c2)
+
+cs_dir = os.path.expanduser("~/.local/share/color-schemes")
+os.makedirs(cs_dir, exist_ok=True)
+cs_sections = f"""[Colors:View]
+BackgroundNormal=9,9,15
+BackgroundAlternate=14,14,22
+ForegroundNormal=255,255,255
+ForegroundInactive=166,173,200
+ForegroundActive={c1_rgb}
+ForegroundLink={c1_rgb}
+ForegroundVisited={c2_rgb}
+DecorationFocus={c1_rgb}
+DecorationHover={c1_rgb}
+
+[Colors:Window]
+BackgroundNormal=9,9,15
+BackgroundAlternate=14,14,22
+ForegroundNormal=255,255,255
+ForegroundInactive=166,173,200
+ForegroundActive={c1_rgb}
+ForegroundLink={c1_rgb}
+ForegroundVisited={c2_rgb}
+DecorationFocus={c1_rgb}
+DecorationHover={c1_rgb}
+
+[Colors:Button]
+BackgroundNormal=17,17,24
+BackgroundAlternate=24,24,37
+ForegroundNormal=255,255,255
+ForegroundInactive=166,173,200
+ForegroundActive={c1_rgb}
+DecorationFocus={c1_rgb}
+DecorationHover={c1_rgb}
+
+[Colors:Selection]
+BackgroundNormal={c1_rgb}
+BackgroundAlternate={c2_rgb}
+ForegroundNormal=13,13,13
+ForegroundInactive=13,13,13
+ForegroundActive=13,13,13
+DecorationFocus={c1_rgb}
+DecorationHover={c1_rgb}
+"""
+
+with open(os.path.join(cs_dir, "WallpaperSync.colors"), "w", encoding="utf-8") as f:
+    f.write("[General]\nColorScheme=WallpaperSync\nName=WallpaperSync\n\n" + cs_sections)
+
+kdeglobals = os.path.expanduser("~/.config/kdeglobals")
+kg_txt = open(kdeglobals, encoding="utf-8").read() if os.path.exists(kdeglobals) else ""
+for sec in ("Colors:View", "Colors:Window", "Colors:Button", "Colors:Selection"):
+    kg_txt = re.sub(rf'\[{re.escape(sec)}\][^\[]*', '', kg_txt, flags=re.DOTALL)
+kg_txt = kg_txt.rstrip() + "\n\n" + cs_sections
+with open(kdeglobals, "w", encoding="utf-8") as f:
+    f.write(kg_txt)
+
+cache_file = os.path.expanduser("~/.cache/icon-cache.kcache")
+if os.path.exists(cache_file):
+    os.remove(cache_file)
+
 # 7. Write Hyprlock colors & current wallpaper
 hypr_dir = os.path.expanduser("~/.config/hypr")
 if os.path.isdir(hypr_dir):
