@@ -17,6 +17,7 @@ if [ ! -f "$STATE_FILE" ]; then
     pkill -f "infinite_desktop_core.py" 2>/dev/null || true
     pkill -f "waybar -c.*lyrics.jsonc" 2>/dev/null || true
     pkill -x hyprlax 2>/dev/null
+    pkill -x mpvpaper 2>/dev/null || true
     pkill -f "pypr" 2>/dev/null
     awww clear 0d0d0d 2>/dev/null
 
