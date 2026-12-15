@@ -143,10 +143,13 @@ for l in [x.rstrip("\n") for x in sys.stdin][4:]:
         ACT=$(rofi_menu "$ $PICK > " 5 "  Back\n    Connect\n$LOCK_LBL\n$TOGGLE_LBL\n    Forget Network")
         case "$ACT" in
             *"Connect"*)
-                is_locked "$PICK" && connect_locked_verify "$PICK" || {
+                if is_locked "$PICK"; then
+                    connect_locked_verify "$PICK"
+                else
                     notify-send -u low "Wi-Fi" "Connecting to $PICK..."
                     iwctl station "$DEV" connect "$PICK" >/dev/null 2>&1 && notify-send -u low "Wi-Fi" "Connected to $PICK" || notify-send -u normal "Wi-Fi" "Failed ($PICK)"
-                }; return ;;
+                fi
+                return ;;
             *"Require Password"*)
                 if is_locked "$PICK"; then
                     verify_pin_gate "Enter Passcode to Unlock ($PICK)" && toggle_lock "$PICK"
