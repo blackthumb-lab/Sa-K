@@ -45,7 +45,7 @@ hl.window_rule({
 hl.window_rule({
     name    = "dolphin-glass",
     match   = { class = "^(org\\.kde\\.dolphin)$" },
-    opacity = "0.85 0.80",
+    opacity = "0.94 0.90",
 })
 
 -- Gaming: lowest latency (tearing), 100% opaque, zero blur/shadow overhead, keep screen awake
