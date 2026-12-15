@@ -3,12 +3,6 @@
 ---------------------
 
 local mainMod     = "SUPER"
-local function canvas_call(fn, ...)
-    if hl.plugin and hl.plugin.canvas and hl.plugin.canvas[fn] then
-        hl.plugin.canvas[fn](...)
-    else
-        hl.dispatch(hl.dsp.exec_cmd("hyprctl plugin load /home/xander/.local/lib/infinite-canvas.so"))
-    end
 end
 
 local bin         = "/home/xander/.local/bin/"
@@ -105,10 +99,10 @@ hl.bind(mainMod .. " + CTRL + mouse_down", hl.dsp.exec_cmd("python3 " .. inf .. 
 
 
 -- GPU 2D Camera Zoom (Scroll) & Camera Pan (Super+Ctrl+Alt+Arrows)
-hl.bind(mainMod .. " + CTRL + ALT + left",        function() canvas_call("pan", 120, 0) end,  { repeating = true })
-hl.bind(mainMod .. " + CTRL + ALT + right",       function() canvas_call("pan", -120, 0) end, { repeating = true })
-hl.bind(mainMod .. " + CTRL + ALT + up",          function() canvas_call("pan", 0, 120) end,  { repeating = true })
-hl.bind(mainMod .. " + CTRL + ALT + down",        function() canvas_call("pan", 0, -120) end, { repeating = true })
+hl.bind(mainMod .. " + CTRL + ALT + left",        hl.dsp.exec_cmd("python3 " .. inf .. "move_window.py right"), { repeating = true })
+hl.bind(mainMod .. " + CTRL + ALT + right",       hl.dsp.exec_cmd("python3 " .. inf .. "move_window.py left"),  { repeating = true })
+hl.bind(mainMod .. " + CTRL + ALT + up",          hl.dsp.exec_cmd("python3 " .. inf .. "move_window.py down"),  { repeating = true })
+hl.bind(mainMod .. " + CTRL + ALT + down",        hl.dsp.exec_cmd("python3 " .. inf .. "move_window.py up"),    { repeating = true })
 
 -- Layout-Adaptive Action (Adapts to active workspace's saved layout)
 hl.bind(mainMod .. " + J",         hl.dsp.exec_cmd(bin .. "layout-action"))
