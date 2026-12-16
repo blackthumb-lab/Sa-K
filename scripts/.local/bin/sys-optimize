@@ -25,6 +25,9 @@ ORPHANS=$(pacman -Qdtq 2>/dev/null || true)
 sudo paccache -rk2 >/dev/null 2>&1 || true
 sudo journalctl --vacuum-size=100M >/dev/null 2>&1
 
+sync
+echo 1 | sudo tee /proc/sys/vm/drop_caches >/dev/null 2>&1 || true
+
 echo "==> 6. Live Hardware & Memory Summary:"
 free -h | awk '/^Mem:/ {printf "   RAM:  %s used / %s total (%s available)\n", $3, $2, $7}'
 zramctl --noheadings --output NAME,ALGORITHM,DISKSIZE,DATA | awk '{printf "   ZRAM: %s (%s, %s max, %s used)\n", $1, $2, $3, $4}'
