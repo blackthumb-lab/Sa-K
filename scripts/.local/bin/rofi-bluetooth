@@ -14,11 +14,18 @@ rofi_menu() {
 }
 
 while true; do
-    POWERED=$(bluetoothctl show | awk '/Powered:/ {print $2}')
-    if [ "$POWERED" != "yes" ]; then
+    BLOCKED=$(rfkill list bluetooth 2>/dev/null | awk '/Soft blocked:/ {print $3; exit}')
+    POWERED=$(timeout 1.5 bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2; exit}')
+    if [ "$BLOCKED" = "yes" ] || [ "$POWERED" != "yes" ]; then
         CHOICE=$(rofi_menu "$ BLUETOOTH (OFF) > " 2 "    Turn Bluetooth On")
         [ -z "$CHOICE" ] && exit 0
-        bluetoothctl power on >/dev/null && notify-send -u low "Bluetooth" "Powered on"
+        rfkill unblock bluetooth >/dev/null 2>&1 || true
+        sleep 0.3
+        if timeout 3 bluetoothctl power on >/dev/null 2>&1; then
+            notify-send -u low "Bluetooth" "Powered on"
+        else
+            notify-send -u normal "Bluetooth" "Failed to power on (run: sudo systemctl enable --now bluetooth)"
+        fi
         sleep 0.5
         continue
     fi
