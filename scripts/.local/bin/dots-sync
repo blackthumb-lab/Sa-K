@@ -1,11 +1,29 @@
 #!/usr/bin/env bash
 set -e
 
-pacman -Qqe > ~/dotfiles/pkglist-official.txt
-pacman -Qqm > ~/dotfiles/pkglist-aur.txt
+DOTS="$HOME/dotfiles"
 
-cd ~/dotfiles
-git add .
+mkdir -p "$DOTS/hypr/.config/hypr" "$DOTS/waybar/.config/waybar" "$DOTS/rmpc/.config/rmpc" \
+         "$DOTS/kitty/.config/kitty" "$DOTS/yazi/.config/yazi" "$DOTS/sptlrx/.config/sptlrx" \
+         "$DOTS/cava-bg/.config/cava-bg" "$DOTS/apps/.local/share/applications" \
+         "$DOTS/assets/.local/share/lock-assets" "$DOTS/scripts/.local/bin"
+
+rsync -a --delete --exclude='.vscode' ~/.config/hypr/ "$DOTS/hypr/.config/hypr/"
+rsync -a --delete ~/.config/waybar/ "$DOTS/waybar/.config/waybar/"
+rsync -a --delete ~/.config/rmpc/ "$DOTS/rmpc/.config/rmpc/"
+rsync -a --delete ~/.config/kitty/ "$DOTS/kitty/.config/kitty/"
+rsync -a --delete ~/.config/yazi/ "$DOTS/yazi/.config/yazi/"
+[ -d ~/.config/sptlrx ] && rsync -a --delete ~/.config/sptlrx/ "$DOTS/sptlrx/.config/sptlrx/"
+[ -f ~/.config/cava-bg/config.toml ] && cp -f ~/.config/cava-bg/config.toml "$DOTS/cava-bg/.config/cava-bg/config.toml"
+[ -d ~/.local/share/applications ] && rsync -a ~/.local/share/applications/ "$DOTS/apps/.local/share/applications/"
+[ -d ~/.local/share/lock-assets ] && rsync -a --delete ~/.local/share/lock-assets/ "$DOTS/assets/.local/share/lock-assets/"
+rsync -a --delete --exclude='__pycache__' --exclude='*.pyc' ~/.local/bin/ "$DOTS/scripts/.local/bin/"
+
+pacman -Qqe > "$DOTS/pkglist-official.txt"
+pacman -Qqm > "$DOTS/pkglist-aur.txt"
+
+cd "$DOTS"
+git add -A
 
 if git diff --cached --quiet; then
     echo "Dotfiles are already up to date on GitHub!"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=TerraTech
+Comment=Play this game on Steam
+Exec=steam steam://rungameid/285920
+Icon=steam_icon_285920
+Terminal=false
+Type=Application
+Categories=Game;

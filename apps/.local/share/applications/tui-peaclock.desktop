@@ -1,8 +1,1 @@
-[Desktop Entry]
-Type=Application
-Name=Peaclock Binary Clock
-Comment=Colourful binary & digital terminal clock
-Exec=kitty -e peaclock
-Icon=utilities-terminal
-Terminal=false
-Categories=ConsoleOnly;System;Utility;
+../../../dotfiles/apps/.local/share/applications/tui-peaclock.desktop

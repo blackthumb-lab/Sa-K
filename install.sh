@@ -24,7 +24,7 @@ fi
 echo "[4/5] Stowing dotfiles into $HOME..."
 mkdir -p ~/.config ~/.local/bin ~/.local/share ~/.cache/hyprlock/anim
 cd "$DOTFILES_DIR"
-stow --adopt hypr waybar rmpc kitty scripts assets
+stow --adopt hypr waybar rmpc kitty yazi sptlrx cava-bg apps scripts assets
 git checkout -- .
 
 echo "[5/5] Enabling input group & building initial CRT lock cache..."

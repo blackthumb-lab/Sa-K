@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Sober (Roblox)
+Comment=Run Roblox on GTX 1050 Mobile
+Exec=prime-run flatpak run org.vinegarhq.Sober
+Icon=org.vinegarhq.Sober
+Type=Application
+Categories=Game;

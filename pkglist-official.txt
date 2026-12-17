@@ -55,6 +55,7 @@ jq
 kitty
 krita
 kvantum
+less
 lib32-gamemode
 lib32-mangohud
 lib32-nvidia-580xx-utils
@@ -104,6 +105,7 @@ reflector
 ripdrag
 rmpc-git
 rofi
+rsync
 satty
 scx-scheds
 sddm

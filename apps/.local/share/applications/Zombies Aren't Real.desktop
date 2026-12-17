@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Zombies Aren't Real
+Comment=Play this game on Steam
+Exec=steam steam://rungameid/5185890
+Icon=steam_icon_5185890
+Terminal=false
+Type=Application
+Categories=Game;

@@ -1,4 +1,9 @@
 __pycache__/
-*.pyc
-*.log
-*.zip
+*.py[cod]
+.vscode/
+.DS_Store
+daemon.log*
+daemon.pid
+runtime-outputs.json
+.runtime-outputs.json*
+runtime-color-update.json

@@ -1,8 +1,1 @@
-[Desktop Entry]
-Type=Application
-Name=sptlrx Synced Lyrics
-Comment=Synchronized lyrics in your terminal
-Exec=kitty -e sptlrx --player mpd
-Icon=utilities-terminal
-Terminal=false
-Categories=ConsoleOnly;System;Utility;
+../../../dotfiles/apps/.local/share/applications/tui-sptlrx.desktop

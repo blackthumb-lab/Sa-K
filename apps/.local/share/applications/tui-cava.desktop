@@ -1,8 +1,1 @@
-[Desktop Entry]
-Type=Application
-Name=Cava Audio Visualizer
-Comment=Console-based audio spectrum visualizer
-Exec=kitty -e cava
-Icon=utilities-terminal
-Terminal=false
-Categories=ConsoleOnly;System;Utility;
+../../../dotfiles/apps/.local/share/applications/tui-cava.desktop
