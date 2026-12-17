@@ -5,13 +5,23 @@ done
 
 LAST_TICKS=""
 STALL_COUNT=0
+LOG_FILE="$HOME/.config/cava-bg/daemon.log"
 
 while true; do
     sleep 3
+
+    # Recover immediately if wgpu / Wayland surface throws a timeout or swapchain error
+    if [ -f "$LOG_FILE" ] && grep -q "Surface error:" "$LOG_FILE" 2>/dev/null; then
+        ~/.local/bin/cava-bg-reset
+        STALL_COUNT=0
+        LAST_TICKS=""
+        sleep 2
+        continue
+    fi
+
     CAVA_PID=$(pgrep -f "/usr/bin/cava -p /dev/stdin" | head -n 1)
     [ -z "$CAVA_PID" ] && { STALL_COUNT=0; LAST_TICKS=""; continue; }
 
-    # Check if audio is actively playing (a PipeWire sink is RUNNING)
     if pactl list short sinks 2>/dev/null | grep -q "RUNNING"; then
         CUR_TICKS=$(awk '{print $14+$15}' "/proc/$CAVA_PID/stat" 2>/dev/null)
         if [ -n "$CUR_TICKS" ] && [ "$CUR_TICKS" = "$LAST_TICKS" ]; then

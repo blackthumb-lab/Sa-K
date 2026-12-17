@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 pkill -x cava-bg 2>/dev/null || true
 pkill -f "cava -p /dev/stdin" 2>/dev/null || true
-rm -f ~/.config/cava-bg/daemon.pid
+rm -f ~/.config/cava-bg/daemon.pid ~/.config/cava-bg/daemon.log
 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json nohup cava-bg >/dev/null 2>&1 & disown
