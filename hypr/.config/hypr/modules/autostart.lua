@@ -19,7 +19,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("pgrep -x hypridle >/dev/null || hypridle")
     hl.exec_cmd("pgrep -x hyprsunset >/dev/null || hyprsunset")
     hl.exec_cmd("pgrep -f '/usr/bin/[p]ypr' >/dev/null || pypr")
-    hl.exec_cmd("pgrep -f '[i]nfinite_desktop_core.py' >/dev/null || python3 /home/xander/.local/bin/infinite-v2/infinite_desktop_core.py 1.6 > /tmp/infinite-desktop.log 2>&1")
+    hl.exec_cmd("pgrep -f '[i]nfinite-desktop-daemon' >/dev/null || /home/xander/.local/bin/infinite-desktop-daemon")
 
     -- 4. Clipboard History (Capped at 25 items)
     hl.exec_cmd("pgrep -f 'wl-paste --type text' >/dev/null || wl-paste --type text --watch cliphist -max-items 25 store")

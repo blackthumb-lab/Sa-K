@@ -28,12 +28,13 @@ hl.workspace_rule({
     layout = "dwindle",
 })
 
+
 hl.workspace_rule({
-    workspace    = "3",
+    workspace    = "8",
     layout = "dwindle",
 })
 
 hl.workspace_rule({
-    workspace    = "8",
+    workspace    = "3",
     layout = "dwindle",
 })

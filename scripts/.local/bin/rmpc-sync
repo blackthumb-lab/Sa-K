@@ -414,74 +414,155 @@ rules = [
 ]
 """)
 
-# 6d. Build dynamic Terminal-Cursor (native Hyprcursor + Xcursor) synced to active wallpaper
+# 6d. Build modern antialiased Terminal-Cursor (A/B slot swap for instant live wallpaper sync)
 import tempfile
 from PIL import Image, ImageDraw
 
-cur_base = os.path.expanduser("~/.local/share/icons/Terminal-Cursor")
+slot_file = os.path.expanduser("~/.cache/terminal-cursor-slot")
+prev_slot = open(slot_file).read().strip() if os.path.exists(slot_file) else "B"
+slot = "A" if prev_slot == "B" else "B"
+with open(slot_file, "w") as sf:
+    sf.write(slot)
+
+theme_name = f"Terminal-Cursor-{slot}"
+cur_base = os.path.expanduser(f"~/.local/share/icons/{theme_name}")
 cur_dir = os.path.join(cur_base, "cursors")
 hc_dir = os.path.join(cur_base, "hyprcursors")
 os.makedirs(cur_dir, exist_ok=True)
 os.makedirs(hc_dir, exist_ok=True)
 
 with open(os.path.join(cur_base, "index.theme"), "w", encoding="utf-8") as f:
-    f.write("[Icon Theme]\nName=Terminal-Cursor\nComment=Terminal-style cursor synced to wallpaper\nInherits=breeze_cursors\n")
+    f.write(f"[Icon Theme]\nName={theme_name}\nComment=Modern sleek cursor synced to wallpaper\nInherits=breeze_cursors\n")
 
 with open(os.path.join(cur_base, "manifest.hl"), "w", encoding="utf-8") as f:
-    f.write("name = Terminal-Cursor\ndescription = Terminal-style cursor synced to wallpaper\nversion = 1.0\ncursors_directory = hyprcursors\n")
+    f.write(f"name = {theme_name}\ndescription = Modern sleek cursor synced to wallpaper\nversion = 1.0\ncursors_directory = hyprcursors\n")
 
-def make_cursor_both(name, hx, hy, aliases, draw_fn):
-    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    draw_fn(ImageDraw.Draw(im))
+def make_modern_cursor(name, hx64, hy64, aliases, draw_fn):
+    # Render at 128x128 and downsample with LANCZOS to native 24x24
+    hi = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+    draw_fn(ImageDraw.Draw(hi))
+    im = hi.resize((24, 24), Image.Resampling.LANCZOS)
+    hx24 = max(0, min(23, round(hx64 * 24 / 64)))
+    hy24 = max(0, min(23, round(hy64 * 24 / 64)))
 
-    # 1. Xcursor binary
     with tempfile.TemporaryDirectory() as tmpd:
         png = os.path.join(tmpd, f"{name}.png")
         cfg = os.path.join(tmpd, f"{name}.cfg")
         im.save(png, "PNG")
         with open(cfg, "w", encoding="utf-8") as cf:
-            cf.write(f"24 {hx} {hy} {png}\n")
+            cf.write(f"24 {hx24} {hy24} {png}\n")
         subprocess.run(["xcursorgen", cfg, os.path.join(cur_dir, name)], check=False)
 
-    # 2. Native Hyprcursor directory (instant load in Hyprland)
     shape_dir = os.path.join(hc_dir, name)
     os.makedirs(shape_dir, exist_ok=True)
+    for old_png in os.listdir(shape_dir):
+        if old_png.endswith(".png"):
+            os.remove(os.path.join(shape_dir, old_png))
     im.save(os.path.join(shape_dir, f"{name}_24.png"), "PNG")
-    hx_norm = round(hx / 32.0, 4)
-    hy_norm = round(hy / 32.0, 4)
+    hx_norm = round(hx24 / 24.0, 4)
+    hy_norm = round(hy24 / 24.0, 4)
     overrides = "\n".join(f"define_override = {a}" for a in aliases)
     with open(os.path.join(shape_dir, "meta.hl"), "w", encoding="utf-8") as mf:
-        mf.write(f"resize_algorithm = nearest\nhotspot_x = {hx_norm}\nhotspot_y = {hy_norm}\ndefine_size = 24, {name}_24.png\n{overrides}\n")
+        mf.write(f"resize_algorithm = bilinear\nhotspot_x = {hx_norm}\nhotspot_y = {hy_norm}\ndefine_size = 24, {name}_24.png\n{overrides}\n")
 
+# 1. Sleek modern minimal dart pointer (obsidian core + crisp c1 accent rim + glowing tip)
 def draw_ptr(d):
-    # Bold terminal pointer: solid c1 accent fill + crisp #0d0d0d outer border + white terminal pixel tip
-    pts = [(2, 2), (2, 26), (9, 20), (14, 29), (18, 27), (13, 18), (24, 18)]
-    d.polygon(pts, fill=c1, outline="#0d0d0d")
-    d.line(pts + [(2, 2)], fill="#0d0d0d", width=2)
-    d.rectangle([3, 3, 6, 6], fill="#ffffff")
+    outer = [(14, 10), (14, 102), (38, 80), (56, 114), (68, 108), (50, 74), (88, 74)]
+    d.polygon(outer, fill=c1)
+    inner = [(20, 22), (20, 90), (39, 72), (57, 106), (62, 103), (44, 68), (76, 68)]
+    d.polygon(inner, fill="#0d0d0d")
+    d.ellipse([15, 11, 25, 21], fill="#ffffff")
 
+# 2. Modern sleek slim I-beam pill with c1 accent caps
 def draw_xterm(d):
-    # Classic solid terminal block cursor (█) with dark border & bright center bar
-    d.rectangle([9, 4, 23, 28], fill=c1, outline="#0d0d0d", width=2)
-    d.rectangle([14, 7, 18, 25], fill="#0d0d0d")
+    d.rounded_rectangle([58, 22, 70, 106], radius=6, fill="#0d0d0d", outline=c1, width=4)
+    d.rounded_rectangle([46, 18, 82, 28], radius=4, fill=c1)
+    d.rounded_rectangle([46, 100, 82, 110], radius=4, fill=c1)
 
+# 3. Modern corner-bracket reticle for links/buttons
 def draw_ptr_box(d):
-    # Terminal [>_] prompt badge for clickable links/buttons
-    d.rectangle([3, 3, 28, 28], fill="#0d0d0d", outline=c1, width=3)
-    d.line([(9, 10), (16, 15), (9, 20)], fill=c1, width=3)
-    d.line([(17, 21), (24, 21)], fill="#ffffff", width=3)
+    d.rounded_rectangle([24, 24, 104, 104], radius=22, fill=(13, 13, 13, 210), outline=c1, width=5)
+    d.ellipse([54, 54, 74, 74], fill=c1)
+    d.ellipse([60, 60, 68, 68], fill="#ffffff")
 
+# 4. Minimal precision crosshair
 def draw_cross(d):
-    # Bold [+] terminal crosshair
-    d.line([(16, 3), (16, 29)], fill="#0d0d0d", width=5)
-    d.line([(3, 16), (29, 16)], fill="#0d0d0d", width=5)
-    d.line([(16, 4), (16, 28)], fill=c1, width=3)
-    d.line([(4, 16), (28, 16)], fill=c1, width=3)
+    d.line([(64, 18), (64, 50)], fill=c1, width=6)
+    d.line([(64, 78), (64, 110)], fill=c1, width=6)
+    d.line([(18, 64), (50, 64)], fill=c1, width=6)
+    d.line([(78, 64), (110, 64)], fill=c1, width=6)
+    d.ellipse([58, 58, 70, 70], fill="#ffffff", outline="#0d0d0d", width=2)
 
-make_cursor_both("default", 4, 3, ["left_ptr", "arrow", "top_left_arrow"], draw_ptr)
-make_cursor_both("xterm", 16, 16, ["text", "ibeam"], draw_xterm)
-make_cursor_both("pointer", 15, 15, ["hand1", "hand2", "grab", "grabbing"], draw_ptr_box)
-make_cursor_both("crosshair", 16, 16, ["cross", "tcross", "plus"], draw_cross)
+make_modern_cursor("default", 7, 5, ["left_ptr", "arrow", "top_left_arrow"], draw_ptr)
+make_modern_cursor("xterm", 32, 32, ["text", "ibeam"], draw_xterm)
+make_modern_cursor("pointer", 32, 32, ["hand1", "hand2", "grab", "grabbing"], draw_ptr_box)
+make_modern_cursor("crosshair", 32, 32, ["cross", "tcross", "plus"], draw_cross)
+
+# 5. Horizontal resize (<->)
+def draw_h_resize(d):
+    d.line([(20, 64), (108, 64)], fill="#0d0d0d", width=16)
+    d.polygon([(14, 64), (44, 40), (44, 88)], fill=c1, outline="#0d0d0d")
+    d.polygon([(114, 64), (84, 40), (84, 88)], fill=c1, outline="#0d0d0d")
+    d.line([(38, 64), (90, 64)], fill=c1, width=8)
+
+# 6. Vertical resize (up/down)
+def draw_v_resize(d):
+    d.line([(64, 20), (64, 108)], fill="#0d0d0d", width=16)
+    d.polygon([(64, 14), (40, 44), (88, 44)], fill=c1, outline="#0d0d0d")
+    d.polygon([(64, 114), (40, 84), (88, 84)], fill=c1, outline="#0d0d0d")
+    d.line([(64, 38), (64, 90)], fill=c1, width=8)
+
+# 7. Diagonal resize TL-BR (\)
+def draw_diag1(d):
+    d.line([(26, 26), (102, 102)], fill="#0d0d0d", width=16)
+    d.polygon([(20, 20), (58, 22), (22, 58)], fill=c1, outline="#0d0d0d")
+    d.polygon([(108, 108), (70, 106), (106, 70)], fill=c1, outline="#0d0d0d")
+    d.line([(36, 36), (92, 92)], fill=c1, width=8)
+
+# 8. Diagonal resize TR-BL (/)
+def draw_diag2(d):
+    d.line([(102, 26), (26, 102)], fill="#0d0d0d", width=16)
+    d.polygon([(108, 20), (70, 22), (106, 58)], fill=c1, outline="#0d0d0d")
+    d.polygon([(20, 108), (58, 106), (22, 70)], fill=c1, outline="#0d0d0d")
+    d.line([(92, 36), (36, 92)], fill=c1, width=8)
+
+# 9. 4-way Move (fleur)
+def draw_move(d):
+    d.line([(24, 64), (104, 64)], fill="#0d0d0d", width=14)
+    d.line([(64, 24), (64, 104)], fill="#0d0d0d", width=14)
+    d.polygon([(64, 14), (46, 36), (82, 36)], fill=c1, outline="#0d0d0d")
+    d.polygon([(64, 114), (46, 92), (82, 92)], fill=c1, outline="#0d0d0d")
+    d.polygon([(14, 64), (36, 46), (36, 82)], fill=c1, outline="#0d0d0d")
+    d.polygon([(114, 64), (92, 46), (92, 82)], fill=c1, outline="#0d0d0d")
+    d.line([(32, 64), (96, 64)], fill=c1, width=6)
+    d.line([(64, 32), (64, 96)], fill=c1, width=6)
+
+# 10. Busy / Loading ring
+def draw_wait(d):
+    d.ellipse([22, 22, 106, 106], fill=(13, 13, 13, 215), outline="#0d0d0d", width=14)
+    d.arc([26, 26, 102, 102], start=0, end=270, fill=c1, width=10)
+    d.ellipse([54, 54, 74, 74], fill="#ffffff")
+
+make_modern_cursor("sb_h_double_arrow", 32, 32, ["ew-resize", "col-resize", "h_double_arrow", "size_hor", "left_side", "right_side"], draw_h_resize)
+make_modern_cursor("sb_v_double_arrow", 32, 32, ["ns-resize", "row-resize", "v_double_arrow", "size_ver", "top_side", "bottom_side"], draw_v_resize)
+make_modern_cursor("bd_double_arrow", 32, 32, ["nwse-resize", "size_fdiag", "top_left_corner", "bottom_right_corner"], draw_diag1)
+make_modern_cursor("fd_double_arrow", 32, 32, ["nesw-resize", "size_bdiag", "top_right_corner", "bottom_left_corner"], draw_diag2)
+make_modern_cursor("fleur", 32, 32, ["move", "all-scroll", "size_all"], draw_move)
+make_modern_cursor("watch", 32, 32, ["wait", "progress", "left_ptr_watch"], draw_wait)
+
+extra_aliases = {
+    "sb_h_double_arrow": ("ew-resize", "col-resize", "h_double_arrow", "size_hor", "left_side", "right_side"),
+    "sb_v_double_arrow": ("ns-resize", "row-resize", "v_double_arrow", "size_ver", "top_side", "bottom_side"),
+    "bd_double_arrow": ("nwse-resize", "size_fdiag", "top_left_corner", "bottom_right_corner"),
+    "fd_double_arrow": ("nesw-resize", "size_bdiag", "top_right_corner", "bottom_left_corner"),
+    "fleur": ("move", "all-scroll", "size_all"),
+    "watch": ("wait", "progress", "left_ptr_watch"),
+}
+for base_shape, names in extra_aliases.items():
+    for alias in names:
+        dst = os.path.join(cur_dir, alias)
+        if os.path.lexists(dst): os.remove(dst)
+        os.symlink(base_shape, dst)
 
 for alias in ("left_ptr", "arrow", "top_left_arrow"):
     dst = os.path.join(cur_dir, alias)
@@ -502,6 +583,8 @@ for alias in ("cross", "tcross", "plus"):
     dst = os.path.join(cur_dir, alias)
     if os.path.lexists(dst): os.remove(dst)
     os.symlink("crosshair", dst)
+
+subprocess.run(["hyprctl", "setcursor", theme_name, "24"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 # 7. Write Hyprlock colors & current wallpaper
 hypr_dir = os.path.expanduser("~/.config/hypr")
