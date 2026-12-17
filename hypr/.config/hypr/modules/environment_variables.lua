@@ -6,6 +6,8 @@
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("XCURSOR_THEME", "Terminal-Cursor")
+hl.env("HYPRCURSOR_THEME", "Terminal-Cursor")
 
 -- Wayland Session & Portal Identity
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")

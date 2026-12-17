@@ -414,6 +414,94 @@ rules = [
 ]
 """)
 
+# 6d. Build dynamic Terminal-Cursor Xcursor theme synced to active wallpaper
+import tempfile
+cur_base = os.path.expanduser("~/.local/share/icons/Terminal-Cursor")
+cur_dir = os.path.join(cur_base, "cursors")
+os.makedirs(cur_dir, exist_ok=True)
+with open(os.path.join(cur_base, "index.theme"), "w", encoding="utf-8") as f:
+    f.write("[Icon Theme]\nName=Terminal-Cursor\nComment=Terminal-style cursor synced to wallpaper\nInherits=breeze_cursors\n")
+
+with tempfile.TemporaryDirectory() as tmpd:
+    # 1. Default terminal pointer
+    ptr_svg = os.path.join(tmpd, "default.svg")
+    ptr_png = os.path.join(tmpd, "default.png")
+    ptr_cfg = os.path.join(tmpd, "default.cfg")
+    with open(ptr_svg, "w", encoding="utf-8") as f:
+        f.write(f"""<svg xmlns="http://w3.org" width="32" height="32" viewBox="0 0 32 32">
+  <polygon points="4,3 4,25 10,19 15,28 18,26 13,17 22,17" fill="#0d0d0d" stroke="{c1}" stroke-width="2.2" stroke-linejoin="miter"/>
+  <rect x="4" y="3" width="3" height="3" fill="{c1}"/>
+</svg>""")
+    subprocess.run(["magick", "-background", "none", ptr_svg, ptr_png], check=False)
+    with open(ptr_cfg, "w", encoding="utf-8") as f:
+        f.write(f"24 4 3 {ptr_png}\n")
+    subprocess.run(["xcursorgen", ptr_cfg, os.path.join(cur_dir, "default")], check=False)
+
+    # 2. Terminal block I-beam
+    txt_svg = os.path.join(tmpd, "xterm.svg")
+    txt_png = os.path.join(tmpd, "xterm.png")
+    txt_cfg = os.path.join(tmpd, "xterm.cfg")
+    with open(txt_svg, "w", encoding="utf-8") as f:
+        f.write(f"""<svg xmlns="http://w3.org" width="32" height="32" viewBox="0 0 32 32">
+  <rect x="11" y="5" width="10" height="22" fill="{c1}" fill-opacity="0.35" stroke="{c1}" stroke-width="2"/>
+  <line x1="16" y1="5" x2="16" y2="27" stroke="#ffffff" stroke-width="1.5"/>
+</svg>""")
+    subprocess.run(["magick", "-background", "none", txt_svg, txt_png], check=False)
+    with open(txt_cfg, "w", encoding="utf-8") as f:
+        f.write(f"24 16 16 {txt_png}\n")
+    subprocess.run(["xcursorgen", txt_cfg, os.path.join(cur_dir, "xterm")], check=False)
+
+    # 3. Pointer / Link hand ([>_] terminal prompt box)
+    hand_svg = os.path.join(tmpd, "pointer.svg")
+    hand_png = os.path.join(tmpd, "pointer.png")
+    hand_cfg = os.path.join(tmpd, "pointer.cfg")
+    with open(hand_svg, "w", encoding="utf-8") as f:
+        f.write(f"""<svg xmlns="http://w3.org" width="32" height="32" viewBox="0 0 32 32">
+  <rect x="4" y="4" width="22" height="22" fill="#0d0d0d" stroke="{c1}" stroke-width="2"/>
+  <polyline points="11,10 18,15 11,20" fill="none" stroke="{c1}" stroke-width="2.5" stroke-linecap="square"/>
+  <line x1="18" y1="20" x2="22" y2="20" stroke="#ffffff" stroke-width="2"/>
+</svg>""")
+    subprocess.run(["magick", "-background", "none", hand_svg, hand_png], check=False)
+    with open(hand_cfg, "w", encoding="utf-8") as f:
+        f.write(f"24 15 15 {hand_png}\n")
+    subprocess.run(["xcursorgen", hand_cfg, os.path.join(cur_dir, "pointer")], check=False)
+
+    # 4. Crosshair ([+] terminal target)
+    cross_svg = os.path.join(tmpd, "crosshair.svg")
+    cross_png = os.path.join(tmpd, "crosshair.png")
+    cross_cfg = os.path.join(tmpd, "crosshair.cfg")
+    with open(cross_svg, "w", encoding="utf-8") as f:
+        f.write(f"""<svg xmlns="http://w3.org" width="32" height="32" viewBox="0 0 32 32">
+  <line x1="16" y1="4" x2="16" y2="28" stroke="#0d0d0d" stroke-width="4"/>
+  <line x1="4" y1="16" x2="28" y2="16" stroke="#0d0d0d" stroke-width="4"/>
+  <line x1="16" y1="5" x2="16" y2="27" stroke="{c1}" stroke-width="2"/>
+  <line x1="5" y1="16" x2="27" y2="16" stroke="{c1}" stroke-width="2"/>
+</svg>""")
+    subprocess.run(["magick", "-background", "none", cross_svg, cross_png], check=False)
+    with open(cross_cfg, "w", encoding="utf-8") as f:
+        f.write(f"24 16 16 {cross_png}\n")
+    subprocess.run(["xcursorgen", cross_cfg, os.path.join(cur_dir, "crosshair")], check=False)
+
+for alias in ("left_ptr", "arrow", "top_left_arrow"):
+    dst = os.path.join(cur_dir, alias)
+    if os.path.lexists(dst): os.remove(dst)
+    os.symlink("default", dst)
+
+for alias in ("text", "ibeam"):
+    dst = os.path.join(cur_dir, alias)
+    if os.path.lexists(dst): os.remove(dst)
+    os.symlink("xterm", dst)
+
+for alias in ("hand1", "hand2", "grab", "grabbing"):
+    dst = os.path.join(cur_dir, alias)
+    if os.path.lexists(dst): os.remove(dst)
+    os.symlink("pointer", dst)
+
+for alias in ("cross", "tcross", "plus"):
+    dst = os.path.join(cur_dir, alias)
+    if os.path.lexists(dst): os.remove(dst)
+    os.symlink("crosshair", dst)
+
 # 7. Write Hyprlock colors & current wallpaper
 hypr_dir = os.path.expanduser("~/.config/hypr")
 if os.path.isdir(hypr_dir):
@@ -466,6 +554,7 @@ PY
     pkill -USR1 kitty 2>/dev/null
     pkill -USR2 waybar 2>/dev/null
     dunstctl reload 2>/dev/null
+    hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&1
 }
 
 sync_now() {
