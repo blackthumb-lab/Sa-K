@@ -69,7 +69,7 @@ toggle_lock() {
 toggle_autoconnect() {
     local ssid="$1"
     is_locked "$ssid" && { notify-send -u normal "Wi-Fi" "Turn off Password Lock first to enable Auto-Connect"; return; }
-    local cur=$(iwctl known-networks "$ssid" show 2>/dev/null | strip_ansi | awk '/AutoConnect/ {print $2; exit}')
+    local cur=$(iwctl known-networks "$ssid" show 2>/dev/null | strip_ansi | awk '/AutoConnect/ {print $NF; exit}')
     if [ "$cur" = "yes" ]; then
         iwctl known-networks "$ssid" set-property AutoConnect no >/dev/null 2>&1 && notify-send -u low "Wi-Fi" "Auto-connect OFF for $ssid"
     else
@@ -255,7 +255,7 @@ for l in [x.rstrip("\n") for x in sys.stdin][4:]:
             SSID=$(echo "$CHOICE" | sed -E 's/^[✔ ][[:space:]]+//; s/[[:space:]]+[1-4]\/4[[:space:]]+\[.*$//' | xargs)
             [ -z "$SSID" ] && exit 0
             if [[ "$CHOICE" == ✔* ]]; then
-                AC_CUR=$(iwctl known-networks "$SSID" show 2>/dev/null | strip_ansi | awk '/AutoConnect/ {print $2; exit}')
+                AC_CUR=$(iwctl known-networks "$SSID" show 2>/dev/null | strip_ansi | awk '/AutoConnect/ {print $NF; exit}')
                 TOGGLE_LBL="    Turn Auto-Connect ON"; [ "$AC_CUR" = "yes" ] && TOGGLE_LBL="    Turn Auto-Connect OFF"
                 LOCK_LBL="    Require Password: ON"; is_locked "$SSID" && LOCK_LBL="    Require Password: OFF"
 
