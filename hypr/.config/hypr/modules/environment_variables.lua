@@ -6,6 +6,7 @@
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("XCURSOR_PATH", (os.getenv("HOME") or "/home/xander") .. "/.local/share/icons:/usr/share/icons")
 hl.env("XCURSOR_THEME", "Terminal-Cursor")
 hl.env("HYPRCURSOR_THEME", "Terminal-Cursor")
 

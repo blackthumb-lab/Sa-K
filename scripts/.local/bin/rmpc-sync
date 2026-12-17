@@ -414,73 +414,70 @@ rules = [
 ]
 """)
 
-# 6d. Build dynamic Terminal-Cursor Xcursor theme synced to active wallpaper
+# 6d. Build dynamic Terminal-Cursor (native Hyprcursor + Xcursor) synced to active wallpaper
 import tempfile
+from PIL import Image, ImageDraw
+
 cur_base = os.path.expanduser("~/.local/share/icons/Terminal-Cursor")
 cur_dir = os.path.join(cur_base, "cursors")
+hc_dir = os.path.join(cur_base, "hyprcursors")
 os.makedirs(cur_dir, exist_ok=True)
+os.makedirs(hc_dir, exist_ok=True)
+
 with open(os.path.join(cur_base, "index.theme"), "w", encoding="utf-8") as f:
     f.write("[Icon Theme]\nName=Terminal-Cursor\nComment=Terminal-style cursor synced to wallpaper\nInherits=breeze_cursors\n")
 
-with tempfile.TemporaryDirectory() as tmpd:
-    # 1. Default terminal pointer
-    ptr_svg = os.path.join(tmpd, "default.svg")
-    ptr_png = os.path.join(tmpd, "default.png")
-    ptr_cfg = os.path.join(tmpd, "default.cfg")
-    with open(ptr_svg, "w", encoding="utf-8") as f:
-        f.write(f"""<svg xmlns="http://w3.org" width="32" height="32" viewBox="0 0 32 32">
-  <polygon points="4,3 4,25 10,19 15,28 18,26 13,17 22,17" fill="#0d0d0d" stroke="{c1}" stroke-width="2.2" stroke-linejoin="miter"/>
-  <rect x="4" y="3" width="3" height="3" fill="{c1}"/>
-</svg>""")
-    subprocess.run(["magick", "-background", "none", ptr_svg, ptr_png], check=False)
-    with open(ptr_cfg, "w", encoding="utf-8") as f:
-        f.write(f"24 4 3 {ptr_png}\n")
-    subprocess.run(["xcursorgen", ptr_cfg, os.path.join(cur_dir, "default")], check=False)
+with open(os.path.join(cur_base, "manifest.hl"), "w", encoding="utf-8") as f:
+    f.write("name = Terminal-Cursor\ndescription = Terminal-style cursor synced to wallpaper\nversion = 1.0\ncursors_directory = hyprcursors\n")
 
-    # 2. Terminal block I-beam
-    txt_svg = os.path.join(tmpd, "xterm.svg")
-    txt_png = os.path.join(tmpd, "xterm.png")
-    txt_cfg = os.path.join(tmpd, "xterm.cfg")
-    with open(txt_svg, "w", encoding="utf-8") as f:
-        f.write(f"""<svg xmlns="http://w3.org" width="32" height="32" viewBox="0 0 32 32">
-  <rect x="11" y="5" width="10" height="22" fill="{c1}" fill-opacity="0.35" stroke="{c1}" stroke-width="2"/>
-  <line x1="16" y1="5" x2="16" y2="27" stroke="#ffffff" stroke-width="1.5"/>
-</svg>""")
-    subprocess.run(["magick", "-background", "none", txt_svg, txt_png], check=False)
-    with open(txt_cfg, "w", encoding="utf-8") as f:
-        f.write(f"24 16 16 {txt_png}\n")
-    subprocess.run(["xcursorgen", txt_cfg, os.path.join(cur_dir, "xterm")], check=False)
+def make_cursor_both(name, hx, hy, aliases, draw_fn):
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    draw_fn(ImageDraw.Draw(im))
 
-    # 3. Pointer / Link hand ([>_] terminal prompt box)
-    hand_svg = os.path.join(tmpd, "pointer.svg")
-    hand_png = os.path.join(tmpd, "pointer.png")
-    hand_cfg = os.path.join(tmpd, "pointer.cfg")
-    with open(hand_svg, "w", encoding="utf-8") as f:
-        f.write(f"""<svg xmlns="http://w3.org" width="32" height="32" viewBox="0 0 32 32">
-  <rect x="4" y="4" width="22" height="22" fill="#0d0d0d" stroke="{c1}" stroke-width="2"/>
-  <polyline points="11,10 18,15 11,20" fill="none" stroke="{c1}" stroke-width="2.5" stroke-linecap="square"/>
-  <line x1="18" y1="20" x2="22" y2="20" stroke="#ffffff" stroke-width="2"/>
-</svg>""")
-    subprocess.run(["magick", "-background", "none", hand_svg, hand_png], check=False)
-    with open(hand_cfg, "w", encoding="utf-8") as f:
-        f.write(f"24 15 15 {hand_png}\n")
-    subprocess.run(["xcursorgen", hand_cfg, os.path.join(cur_dir, "pointer")], check=False)
+    # 1. Xcursor binary
+    with tempfile.TemporaryDirectory() as tmpd:
+        png = os.path.join(tmpd, f"{name}.png")
+        cfg = os.path.join(tmpd, f"{name}.cfg")
+        im.save(png, "PNG")
+        with open(cfg, "w", encoding="utf-8") as cf:
+            cf.write(f"24 {hx} {hy} {png}\n")
+        subprocess.run(["xcursorgen", cfg, os.path.join(cur_dir, name)], check=False)
 
-    # 4. Crosshair ([+] terminal target)
-    cross_svg = os.path.join(tmpd, "crosshair.svg")
-    cross_png = os.path.join(tmpd, "crosshair.png")
-    cross_cfg = os.path.join(tmpd, "crosshair.cfg")
-    with open(cross_svg, "w", encoding="utf-8") as f:
-        f.write(f"""<svg xmlns="http://w3.org" width="32" height="32" viewBox="0 0 32 32">
-  <line x1="16" y1="4" x2="16" y2="28" stroke="#0d0d0d" stroke-width="4"/>
-  <line x1="4" y1="16" x2="28" y2="16" stroke="#0d0d0d" stroke-width="4"/>
-  <line x1="16" y1="5" x2="16" y2="27" stroke="{c1}" stroke-width="2"/>
-  <line x1="5" y1="16" x2="27" y2="16" stroke="{c1}" stroke-width="2"/>
-</svg>""")
-    subprocess.run(["magick", "-background", "none", cross_svg, cross_png], check=False)
-    with open(cross_cfg, "w", encoding="utf-8") as f:
-        f.write(f"24 16 16 {cross_png}\n")
-    subprocess.run(["xcursorgen", cross_cfg, os.path.join(cur_dir, "crosshair")], check=False)
+    # 2. Native Hyprcursor directory (instant load in Hyprland)
+    shape_dir = os.path.join(hc_dir, name)
+    os.makedirs(shape_dir, exist_ok=True)
+    im.save(os.path.join(shape_dir, f"{name}_24.png"), "PNG")
+    hx_norm = round(hx / 32.0, 4)
+    hy_norm = round(hy / 32.0, 4)
+    overrides = "\n".join(f"define_override = {a}" for a in aliases)
+    with open(os.path.join(shape_dir, "meta.hl"), "w", encoding="utf-8") as mf:
+        mf.write(f"resize_algorithm = nearest\nhotspot_x = {hx_norm}\nhotspot_y = {hy_norm}\ndefine_size = 24, {name}_24.png\n{overrides}\n")
+
+def draw_ptr(d):
+    d.polygon([(4, 3), (4, 25), (10, 19), (15, 28), (18, 26), (13, 17), (22, 17)], fill="#0d0d0d", outline=c1)
+    d.line([(4, 3), (4, 25), (10, 19), (15, 28), (18, 26), (13, 17), (22, 17), (4, 3)], fill=c1, width=2)
+    d.rectangle([4, 3, 6, 5], fill="#ffffff")
+
+def draw_xterm(d):
+    r, g, b = int(c1[1:3], 16), int(c1[3:5], 16), int(c1[5:7], 16)
+    d.rectangle([11, 5, 21, 27], fill=(r, g, b, 110), outline=c1, width=2)
+    d.line([(16, 6), (16, 26)], fill="#ffffff", width=1)
+
+def draw_ptr_box(d):
+    d.rectangle([4, 4, 26, 26], fill="#0d0d0d", outline=c1, width=2)
+    d.line([(10, 10), (16, 15), (10, 20)], fill=c1, width=2)
+    d.line([(17, 20), (22, 20)], fill="#ffffff", width=2)
+
+def draw_cross(d):
+    d.line([(16, 4), (16, 28)], fill="#0d0d0d", width=4)
+    d.line([(4, 16), (28, 16)], fill="#0d0d0d", width=4)
+    d.line([(16, 5), (16, 27)], fill=c1, width=2)
+    d.line([(5, 16), (27, 16)], fill=c1, width=2)
+
+make_cursor_both("default", 4, 3, ["left_ptr", "arrow", "top_left_arrow"], draw_ptr)
+make_cursor_both("xterm", 16, 16, ["text", "ibeam"], draw_xterm)
+make_cursor_both("pointer", 15, 15, ["hand1", "hand2", "grab", "grabbing"], draw_ptr_box)
+make_cursor_both("crosshair", 16, 16, ["cross", "tcross", "plus"], draw_cross)
 
 for alias in ("left_ptr", "arrow", "top_left_arrow"):
     dst = os.path.join(cur_dir, alias)
