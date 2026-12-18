@@ -3,11 +3,15 @@
 WALL_DIR="$HOME/Pictures/wallpapers"
 THUMB_DIR="$HOME/.cache/wall-thumbs"
 FROST_DIR="$HOME/.cache/wall-frost"
-CHOICE=$(ls "$WALL_DIR" | grep -iE "\.(jpg|jpeg|png|webp|gif|mp4|webm)$" | rofi -dmenu -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
+
+CHOICE=$(find "$WALL_DIR" -type f | sed "s|^$WALL_DIR/||" | grep -iE "\.(jpg|jpeg|png|webp|gif|mp4|webm)$" | sort -f | rofi -dmenu -i -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
 [ -z "$CHOICE" ] && exit 0
 
 CHOICE=$(echo "$CHOICE" | xargs)
 TARGET_IMAGE="$WALL_DIR/$CHOICE"
+[ ! -f "$TARGET_IMAGE" ] && exit 1
+
+SAFE_KEY="${CHOICE//\//__}"
 
 mkdir -p "$HOME/.cache" "$THUMB_DIR" "$FROST_DIR"
 TOKEN=$(date +%s%N)
@@ -64,7 +68,7 @@ auto_frost_if_needed() {
 
 DISPLAY_IMG=""
 COLOR_SRC="$TARGET_IMAGE"
-CACHED_KITTY="$THUMB_DIR/${CHOICE}_kitty.conf"
+CACHED_KITTY="$THUMB_DIR/${SAFE_KEY}_kitty.conf"
 TRANSITION_ARGS=(--transition-type random --transition-duration 0.8 --transition-fps 60)
 EXT="${TARGET_IMAGE##*.}"
 EXT_LOWER="${EXT,,}"
@@ -72,8 +76,8 @@ EXT_LOWER="${EXT,,}"
 ensure_awww
 
 if [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]]; then
-    FRAME0="$THUMB_DIR/${CHOICE}.png"
-    COLOR_SRC="$THUMB_DIR/${CHOICE}_tiny.png"
+    FRAME0="$THUMB_DIR/${SAFE_KEY}.png"
+    COLOR_SRC="$THUMB_DIR/${SAFE_KEY}_tiny.png"
     if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
         ffmpeg -y -i "$TARGET_IMAGE" -vframes 1 -q:v 2 "$FRAME0" >/dev/null 2>&1
         ffmpeg -y -i "$FRAME0" -vf "scale=96:54" "$COLOR_SRC" >/dev/null 2>&1 || COLOR_SRC="$FRAME0"
@@ -91,8 +95,8 @@ if [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]]; then
         mpvpaper -f -p -l background -o "hwdec=auto no-audio loop panscan=1.0" eDP-1 "$TARGET_IMAGE" >/dev/null 2>&1
     ) &
 elif [[ "$EXT_LOWER" == "gif" ]]; then
-    FRAME0="$THUMB_DIR/${CHOICE}.png"
-    COLOR_SRC="$THUMB_DIR/${CHOICE}_tiny.png"
+    FRAME0="$THUMB_DIR/${SAFE_KEY}.png"
+    COLOR_SRC="$THUMB_DIR/${SAFE_KEY}_tiny.png"
     if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
         python3 -c '
 import sys
@@ -126,7 +130,7 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
         fi
     ) &
 else
-    DISPLAY_IMG=$(auto_frost_if_needed "$TARGET_IMAGE" "$CHOICE")
+    DISPLAY_IMG=$(auto_frost_if_needed "$TARGET_IMAGE" "$SAFE_KEY")
     COLOR_SRC="$DISPLAY_IMG"
 
     pkill -x hyprlax 2>/dev/null || true
@@ -140,7 +144,6 @@ else
     ) &
 fi
 
-# Always write hyprlax.toml & trigger rmpc-sync
 SYNC_IMG="${DISPLAY_IMG:-$TARGET_IMAGE}"
 [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]] && [ -f "$FRAME0" ] && SYNC_IMG="$FRAME0"
 update_hyprlax_path "$SYNC_IMG"
@@ -154,7 +157,6 @@ fi
 [ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
 pkill -SIGUSR1 kitty 2>/dev/null || true
 
-# Sync hyprtasking spatial overview border color with updated pywal16 palette
 (
     sleep 0.35
     python3 - << 'PY' 2>/dev/null
