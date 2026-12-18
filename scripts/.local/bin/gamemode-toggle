@@ -21,7 +21,10 @@ if [ ! -f "$STATE_FILE" ]; then
     pkill -f "pypr" 2>/dev/null
     awww clear 0d0d0d 2>/dev/null
 
-    notify-send -u low "GAME MODE: ON" "Compositor effects & background daemons paused"
+    # Free GTX 1050 VRAM by unloading any idle Ollama models
+    ollama ps 2>/dev/null | awk 'NR>1 {print $1}' | xargs -r -n1 ollama stop >/dev/null 2>&1 || true
+
+    notify-send -u low "GAME MODE: ON" "Effects paused & GTX 1050 VRAM cleared"
 else
     rm -f "$STATE_FILE"
     hyprctl reload >/dev/null
