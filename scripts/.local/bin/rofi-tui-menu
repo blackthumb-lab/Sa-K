@@ -3,17 +3,21 @@
 MAP_FILE=$(mktemp)
 
 awk -F= '
-    BEGINFILE { name=""; exec=""; desc="" }
+    BEGINFILE { name=""; exec=""; desc=""; nodisp=0 }
+    /^NoDisplay=true/ { nodisp=1 }
     /^Name=/ && !name { name=$2 }
     /^Comment=/ && !desc { desc=$2 }
-    /^Exec=/ && !exec { 
-        gsub(/ %.*$/, "", $2); 
-        exec=$2 
+    /^Exec=/ && !exec {
+        gsub(/ %.*$/, "", $2)
+        exec=$2
     }
-    ENDFILE { if (name && exec) print name "  │  " desc "||" exec }
+    ENDFILE {
+        if (!nodisp && name && exec)
+            print name "  │  " desc "||" exec
+    }
 ' ~/.local/share/applications/*.desktop /usr/share/applications/*.desktop 2>/dev/null | sort -u > "$MAP_FILE"
 
-SELECTED=$(cut -d'|' -f1 "$MAP_FILE" | rofi -dmenu -modi "" -theme "$HOME/.config/rofi/config.rasi" -p "$ USER@ARCH:~/Apps$ ")
+SELECTED=$(cut -d'|' -f1 "$MAP_FILE" | rofi -dmenu -i -modi "" -theme "$HOME/.config/rofi/config.rasi" -theme-str 'listview { lines: 12; }' -p "$ USER@ARCH:~/Apps$ ")
 
 if [ -n "$SELECTED" ]; then
     CMD=$(grep -F "$SELECTED||" "$MAP_FILE" | head -n1 | cut -d'|' -f3)
