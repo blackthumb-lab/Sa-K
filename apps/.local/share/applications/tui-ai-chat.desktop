@@ -1,1 +1,8 @@
-../../../dotfiles/apps/.local/share/applications/tui-ai-chat.desktop
+[Desktop Entry]
+Type=Application
+Name=AI Chat (Local Ollama)
+Comment=Interactive local LLM terminal chat
+Exec=kitty -e ai-chat
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

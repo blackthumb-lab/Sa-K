@@ -1,1 +1,8 @@
-../../../dotfiles/apps/.local/share/applications/tui-fastfetch.desktop
+[Desktop Entry]
+Type=Application
+Name=Fastfetch System Info
+Comment=System hardware and OS summary
+Exec=kitty --hold fastfetch
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

@@ -1,28 +1,61 @@
 #!/usr/bin/env bash
 
-MAP_FILE=$(mktemp)
+MENU_DATA=$(python3 - << 'PY'
+import glob, os
 
-awk -F= '
-    BEGINFILE { name=""; exec=""; desc=""; nodisp=0 }
-    /^NoDisplay=true/ { nodisp=1 }
-    /^Name=/ && !name { name=$2 }
-    /^Comment=/ && !desc { desc=$2 }
-    /^Exec=/ && !exec {
-        gsub(/ %.*$/, "", $2)
-        exec=$2
-    }
-    ENDFILE {
-        if (!nodisp && name && exec)
-            print name "  │  " desc "||" exec
-    }
-' ~/.local/share/applications/*.desktop /usr/share/applications/*.desktop 2>/dev/null | sort -u > "$MAP_FILE"
+seen = set()
+entries = []
 
-SELECTED=$(cut -d'|' -f1 "$MAP_FILE" | rofi -dmenu -i -modi "" -theme "$HOME/.config/rofi/config.rasi" -theme-str 'listview { lines: 12; }' -p "$ USER@ARCH:~/Apps$ ")
+for pattern in (
+    os.path.expanduser("~/.local/share/applications/*.desktop"),
+    "/usr/share/applications/*.desktop",
+    "/var/lib/flatpak/exports/share/applications/*.desktop",
+):
+    for path in sorted(glob.glob(pattern)):
+        if not os.path.isfile(path):
+            continue
+        name = desc = exec_cmd = ""
+        nodisp = False
+        in_entry = False
+        try:
+            with open(path, encoding="utf-8", errors="ignore") as f:
+                for raw in f:
+                    line = raw.strip()
+                    if line.startswith("["):
+                        in_entry = (line == "[Desktop Entry]")
+                        continue
+                    if not in_entry or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k == "NoDisplay" and v.lower() == "true":
+                        nodisp = True
+                    elif k == "Hidden" and v.lower() == "true":
+                        nodisp = True
+                    elif k == "Name" and not name:
+                        name = v
+                    elif k == "Comment" and not desc:
+                        desc = v
+                    elif k == "Exec" and not exec_cmd:
+                        for tok in ("%u", "%U", "%f", "%F", "%i", "%c", "%k"):
+                            v = v.replace(" " + tok, "").replace(tok, "")
+                        exec_cmd = v.strip()
+        except OSError:
+            continue
+
+        if nodisp or not name or not exec_cmd or name in seen:
+            continue
+        seen.add(name)
+        label = f"{name}  │  {desc}" if desc else name
+        entries.append((name.lower(), f"{label}||{exec_cmd}"))
+
+for _, row in sorted(entries, key=lambda x: x[0]):
+    print(row)
+PY
+)
+
+SELECTED=$(printf '%s\n' "$MENU_DATA" | awk -F'\\|\\|' '{print $1}' | rofi -dmenu -i -modi "" -theme "$HOME/.config/rofi/config.rasi" -theme-str 'listview { lines: 12; }' -p "$ USER@ARCH:~/Apps$ ")
 
 if [ -n "$SELECTED" ]; then
-    CMD=$(grep -F "$SELECTED||" "$MAP_FILE" | head -n1 | cut -d'|' -f3)
-    rm -f "$MAP_FILE"
-    nohup $CMD >/dev/null 2>&1 &
-else
-    rm -f "$MAP_FILE"
+    CMD=$(printf '%s\n' "$MENU_DATA" | awk -F'\\|\\|' -v sel="$SELECTED" '$1 == sel {print $2; exit}')
+    [ -n "$CMD" ] && nohup bash -c "$CMD" >/dev/null 2>&1 &
 fi

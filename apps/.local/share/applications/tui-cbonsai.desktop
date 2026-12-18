@@ -1,1 +1,8 @@
-../../../dotfiles/apps/.local/share/applications/tui-cbonsai.desktop
+[Desktop Entry]
+Type=Application
+Name=cBonsai Tree
+Comment=Live procedural ncurses bonsai generator
+Exec=kitty -e cbonsai -l -i
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

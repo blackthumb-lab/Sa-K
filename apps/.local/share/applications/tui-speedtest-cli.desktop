@@ -1,1 +1,8 @@
-../../../dotfiles/apps/.local/share/applications/tui-speedtest-cli.desktop
+[Desktop Entry]
+Type=Application
+Name=Speedtest CLI
+Comment=Internet bandwidth speed test
+Exec=kitty --hold speedtest-cli
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;Utility;

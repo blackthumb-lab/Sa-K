@@ -15,7 +15,7 @@ rsync -a --delete ~/.config/kitty/ "$DOTS/kitty/.config/kitty/"
 rsync -a --delete ~/.config/yazi/ "$DOTS/yazi/.config/yazi/"
 [ -d ~/.config/sptlrx ] && rsync -a --delete ~/.config/sptlrx/ "$DOTS/sptlrx/.config/sptlrx/"
 [ -f ~/.config/cava-bg/config.toml ] && cp -f ~/.config/cava-bg/config.toml "$DOTS/cava-bg/.config/cava-bg/config.toml"
-[ -d ~/.local/share/applications ] && rsync -a ~/.local/share/applications/ "$DOTS/apps/.local/share/applications/"
+[ -d ~/.local/share/applications ] && rsync -aL --delete ~/.local/share/applications/ "$DOTS/apps/.local/share/applications/"
 [ -d ~/.local/share/lock-assets ] && rsync -a --delete ~/.local/share/lock-assets/ "$DOTS/assets/.local/share/lock-assets/"
 rsync -a --delete --exclude='__pycache__' --exclude='*.pyc' ~/.local/bin/ "$DOTS/scripts/.local/bin/"
 

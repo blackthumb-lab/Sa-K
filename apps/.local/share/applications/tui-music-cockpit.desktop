@@ -1,1 +1,8 @@
-../../../dotfiles/apps/.local/share/applications/tui-music-cockpit.desktop
+[Desktop Entry]
+Name=Music Cockpit (TUI)
+Comment=Launch RMPC + Sptlrx + Cava music cockpit
+Exec=kitty --class music-cockpit -e /home/xander/.local/bin/music-cockpit
+Icon=utilities-terminal
+Terminal=false
+Type=Application
+Categories=AudioVideo;Player;
