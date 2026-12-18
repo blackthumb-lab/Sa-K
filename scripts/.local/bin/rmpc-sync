@@ -646,7 +646,7 @@ PY
     pkill -USR1 kitty 2>/dev/null
     pkill -USR2 waybar 2>/dev/null
     dunstctl reload 2>/dev/null
-    xrdb -merge ~/.Xresources >/dev/null 2>&1
+    xrdb -merge ~/.Xresources >/dev/null 2>&1; xsetroot -cursor_name left_ptr >/dev/null 2>&1
     hyprctl setcursor breeze_cursors 24 >/dev/null 2>hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&11; hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&11
 }
 

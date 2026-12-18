@@ -158,6 +158,7 @@ xf86-video-ati
 xf86-video-nouveau
 xorg-xcursorgen
 xorg-xrdb
+xorg-xsetroot
 yay
 yazi
 yt-x
