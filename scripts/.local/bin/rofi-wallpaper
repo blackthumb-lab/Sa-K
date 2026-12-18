@@ -4,8 +4,26 @@ WALL_DIR="$HOME/Pictures/wallpapers"
 THUMB_DIR="$HOME/.cache/wall-thumbs"
 FROST_DIR="$HOME/.cache/wall-frost"
 
-CHOICE=$(find "$WALL_DIR" -type f | sed "s|^$WALL_DIR/||" | grep -iE "\.(jpg|jpeg|png|webp|gif|mp4|webm)$" | sort -f | rofi -dmenu -i -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
-[ -z "$CHOICE" ] && exit 0
+CHOICE=""
+while true; do
+    FOLDERS=$(find "$WALL_DIR" -mindepth 1 -maxdepth 1 -type d -printf "%f/\n" | sort -f)
+    FOLDER=$(printf "All Wallpapers/\n%s\n" "$FOLDERS" | sed '/^$/d' | rofi -dmenu -i -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
+    [ -z "$FOLDER" ] && exit 0
+
+    FOLDER_NAME="${FOLDER%/}"
+    if [ "$FOLDER_NAME" = "All Wallpapers" ]; then
+        FILE=$(find "$WALL_DIR" -type f | sed "s|^$WALL_DIR/||" | grep -iE "\.(jpg|jpeg|png|webp|gif|mp4|webm)$" | sort -f | rofi -dmenu -i -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Wallpapers/All$ ")
+        [ -z "$FILE" ] && continue
+        CHOICE="$FILE"
+        break
+    else
+        FILE=$(printf "../\n%s\n" "$(find "$WALL_DIR/$FOLDER_NAME" -maxdepth 1 -type f -printf "%f\n" | grep -iE "\.(jpg|jpeg|png|webp|gif|mp4|webm)$" | sort -f)" | sed '/^$/d' | rofi -dmenu -i -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Wallpapers/$FOLDER_NAME$ ")
+        [ -z "$FILE" ] && exit 0
+        [ "$FILE" = "../" ] && continue
+        CHOICE="$FOLDER_NAME/$FILE"
+        break
+    fi
+done
 
 CHOICE=$(echo "$CHOICE" | xargs)
 TARGET_IMAGE="$WALL_DIR/$CHOICE"
