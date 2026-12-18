@@ -8,7 +8,7 @@ from PIL import Image
 
 wall_dir = os.path.expanduser("~/Pictures/wallpapers")
 exts = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".webm"}
-buckets = ["Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink", "Dark", "White", "Brown"]
+buckets = ["Sunrise", "Sky-sea", "Cyber-tech", "Green", "Monochrome"]
 
 for b in buckets:
     os.makedirs(os.path.join(wall_dir, b), exist_ok=True)
@@ -32,46 +32,33 @@ def classify_image(path):
         im = im.resize((64, 64))
         votes = Counter()
         sat_pixels = 0
-        bright_sum = 0.0
         total_pixels = 64 * 64
 
         for r, g, b in im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata():
             h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
-            bright_sum += v
             if v < 0.14 or s < 0.18:
                 continue
             sat_pixels += 1
             deg = h * 360.0
             weight = s * v
-            if 15 <= deg < 42 and v < 0.62 and s >= 0.25:
-                votes["Brown"] += weight * 1.15
-            elif deg < 15 or deg >= 345:
-                votes["Red"] += weight
-            elif deg < 42:
-                votes["Orange"] += weight
-            elif deg < 70:
-                votes["Yellow"] += weight
-            elif deg < 160:
+            if deg < 65 or deg >= 335:
+                votes["Sunrise"] += weight
+            elif deg < 165:
                 votes["Green"] += weight
-            elif deg < 200:
-                votes["Cyan"] += weight
-            elif deg < 255:
-                votes["Blue"] += weight
-            elif deg < 305:
-                votes["Purple"] += weight
+            elif deg < 250:
+                votes["Sky-sea"] += weight
             else:
-                votes["Pink"] += weight
+                votes["Cyber-tech"] += weight
 
         if sat_pixels < total_pixels * 0.08 or not votes:
-            return "White" if (bright_sum / total_pixels) >= 0.62 else "Dark"
+            return "Monochrome"
         return votes.most_common(1)[0][0]
     except Exception:
-        return "Dark"
+        return "Monochrome"
     finally:
         if tmp_png and os.path.exists(tmp_png):
             os.remove(tmp_png)
 
-# Only sort unsorted files placed directly in ~/Pictures/wallpapers/
 unsorted = [
     os.path.join(wall_dir, fn)
     for fn in sorted(os.listdir(wall_dir))
