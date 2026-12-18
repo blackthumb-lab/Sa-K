@@ -584,6 +584,14 @@ for alias in ("cross", "tcross", "plus"):
     if os.path.lexists(dst): os.remove(dst)
     os.symlink("crosshair", dst)
 
+link_base = os.path.expanduser("~/.local/share/icons/Terminal-Cursor")
+if os.path.lexists(link_base) or os.path.exists(link_base):
+    if os.path.islink(link_base) or os.path.isfile(link_base):
+        os.remove(link_base)
+    else:
+        import shutil
+        shutil.rmtree(link_base)
+os.symlink(cur_base, link_base)
 subprocess.run(["hyprctl", "setcursor", theme_name, "24"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 # 7. Write Hyprlock colors & current wallpaper
@@ -638,6 +646,7 @@ PY
     pkill -USR1 kitty 2>/dev/null
     pkill -USR2 waybar 2>/dev/null
     dunstctl reload 2>/dev/null
+    xrdb -merge ~/.Xresources >/dev/null 2>&1
     hyprctl setcursor breeze_cursors 24 >/dev/null 2>hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&11; hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&11
 }
 
