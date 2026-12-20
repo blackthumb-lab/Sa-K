@@ -1,0 +1,66 @@
+configuration {
+    modi: "drun,run,window,filebrowser";
+    show-icons: false;
+}
+
+@import "~/.config/rofi/colors.rasi"
+
+* {
+    background-color:    #11111b5a;
+    text-color:          @fg;
+    selected-background: #31324463;
+    selected-text:       @accent1;
+}
+
+window {
+    width:               300px;
+    height:              500px;
+    anchor:              center;
+    location:            center;
+    border:              0px;
+    border-color:        @accent1;
+    border-radius:       0px;
+}
+
+mainbox {
+    children:            [ inputbar, listview ];
+    padding:             10px;
+}
+
+inputbar {
+    children:            [ prompt, entry ];
+    background-color:    #1111156b;
+    padding:             5px;
+}
+
+prompt {
+    text-color:          @accent1;
+    margin-right:        5px;
+}
+
+entry {
+    text-color:          @accent2;
+}
+
+listview {
+    columns:             1;
+    lines:               12;
+    cycle:               true;
+    dynamic:             true;
+    scrollbar:           true;
+    spacing:             2px;
+}
+
+element {
+    padding:             4px 8px;
+}
+
+element selected {
+    background-color:    @selected-background;
+    text-color:          @selected-text;
+}
+
+element-text {
+    text-color:          inherit;
+    font:                "JetBrainsMono Nerd Font 11";
+}

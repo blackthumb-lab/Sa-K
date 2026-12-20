@@ -594,6 +594,71 @@ if os.path.lexists(link_base) or os.path.exists(link_base):
 os.symlink(cur_base, link_base)
 subprocess.run(["hyprctl", "setcursor", theme_name, "24"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+# 6e. Sync Starship prompt & Fastfetch colors with active wallpaper
+starship_lines = [
+    '"$schema" = "https://starship.rs"',
+    'palette = "wallpaper"',
+    'format = "$username$hostname$directory$git_branch$git_state$git_status$cmd_duration$line_break$python$character"',
+    '',
+    '[palettes.wallpaper]',
+    f'accent = "{c1}"',
+    f'accent2 = "{c2}"',
+    '',
+    '[directory]',
+    'style = "bold accent"',
+    '',
+    '[character]',
+    'success_symbol = "[❯](bold accent)"',
+    'error_symbol = "[❯](bold red)"',
+    'vimcmd_symbol = "[❮](bold accent2)"',
+    '',
+    '[git_branch]',
+    'format = "[$branch]($style)"',
+    'style = "bright-black"',
+    '',
+    '[git_status]',
+    'format = "[[(*$conflicted$untracked$modified$staged$renamed$deleted)](accent2) ($ahead_behind$stashed)]($style)"',
+    'style = "accent"',
+    'conflicted = "\u200b"',
+    'untracked = "\u200b"',
+    'modified = "\u200b"',
+    'staged = "\u200b"',
+    'renamed = "\u200b"',
+    'deleted = "\u200b"',
+    'stashed = "≡"',
+    '',
+    '[git_state]',
+    'format = \'([$state( $progress_current/$progress_total)]($style)) \'',
+    'style = "bright-black"',
+    '',
+    '[cmd_duration]',
+    'format = "[$duration]($style) "',
+    'style = "accent2"',
+    '',
+    '[python]',
+    'format = "[$virtualenv]($style) "',
+    'style = "bright-black"',
+    'detect_extensions = []',
+    'detect_files = []',
+]
+with open(os.path.expanduser("~/.config/starship.toml"), "w", encoding="utf-8") as sf:
+    sf.write("\n".join(starship_lines) + "\n")
+
+ff_cfg = os.path.expanduser("~/.config/fastfetch/config.jsonc")
+if os.path.isfile(ff_cfg):
+    import json
+    try:
+        ff = json.load(open(ff_cfg, encoding="utf-8"))
+        ff.setdefault("logo", {}).setdefault("color", {})["1"] = c1
+        ff.setdefault("display", {}).setdefault("color", {})["keys"] = c1
+        ff["display"]["color"]["title"] = c2
+        if isinstance(ff.get("modules"), list):
+            ff["modules"] = [m for m in ff["modules"] if m != "weather"]
+        with open(ff_cfg, "w", encoding="utf-8") as f:
+            json.dump(ff, f, indent=2)
+    except Exception:
+        pass
+
 # 7. Write Hyprlock colors & current wallpaper
 hypr_dir = os.path.expanduser("~/.config/hypr")
 if os.path.isdir(hypr_dir):

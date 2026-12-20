@@ -1,0 +1,54 @@
+{
+  "$schema": "https://github.com",
+  "logo": {
+    "type": "file",
+    "source": "~/.config/fastfetch/logo.txt",
+    "color": {
+      "1": "#BB5534"
+    },
+    "padding": {
+      "top": 1,
+      "left": 2,
+      "right": 3
+    }
+  },
+  "display": {
+    "color": {
+      "keys": "#BB5534",
+      "title": "#9E6D60"
+    }
+  },
+  "modules": [
+    "title",
+    "separator",
+    "os",
+    "host",
+    "board",
+    "chassis",
+    "kernel",
+    "uptime",
+    "loadavg",
+    "processes",
+    "packages",
+    "shell",
+    "display",
+    "wm",
+    "terminal",
+    "terminaltheme",
+    "cpu",
+    "cpuusage",
+    "gpu",
+    "memory",
+    "swap",
+    "disk",
+    "battery",
+    "localip",
+    "wifi",
+    "datetime",
+    "locale",
+    "vulkan",
+    "version",
+    "break",
+    "colors"
+  ]
+}

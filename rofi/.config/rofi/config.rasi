@@ -1,0 +1,19 @@
+@import "~/.config/rofi/wallpaper.rasi"
+
+configuration {
+    display-drun: "$ APPS$ ";
+    drun-display-format: "{name}";
+}
+
+window {
+    width:  550px;
+    height: 600px;
+}
+
+listview {
+    lines: 15;
+}
+
+prompt {
+    text-color: @accent1;
+}

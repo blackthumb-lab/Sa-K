@@ -1,0 +1,44 @@
+[global]
+    monitor = 0
+    follow = mouse
+    width = 320
+    height = (0, 150)
+    origin = top-right
+    offset = (12, 48)
+    notification_limit = 4
+    progress_bar = true
+    progress_bar_height = 6
+    progress_bar_frame_width = 0
+    padding = 12
+    horizontal_padding = 14
+    frame_width = 1
+    frame_color = "#BB5534"
+    gap_size = 6
+    font = JetBrainsMono Nerd Font 10
+    format = "<b>%s</b>\n%b"
+    corner_radius = 0
+    mouse_left_click = close_current
+    mouse_right_click = close_all
+
+[urgency_low]
+    background = "#11111bd9"
+    foreground = "#eff2fa"
+    highlight = "#BB5534"
+    timeout = 4
+
+[urgency_normal]
+    background = "#11111bd9"
+    foreground = "#eff2fa"
+    highlight = "#BB5534"
+    timeout = 5
+
+[urgency_critical]
+    background = "#11111be6"
+    foreground = "#eff2fa"
+    frame_color = "#bf616a"
+    highlight = "#BB5534"
+    timeout = 0
+
+[ui-sfx-sound]
+    summary = "*"
+    script = /home/xander/.local/bin/dunst-sfx

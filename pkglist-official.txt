@@ -19,6 +19,7 @@ cli-visualizer
 cliphist
 cmatrix
 cpupower
+discord
 dolphin
 dua-cli
 dunst
