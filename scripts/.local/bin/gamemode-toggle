@@ -13,15 +13,14 @@ if [ ! -f "$STATE_FILE" ]; then
         keyword general:border_size 1;\
         keyword decoration:rounding 0" >/dev/null
 
-    pkill -x cava-bg 2>/dev/null
+    pkill -x cava-bg 2>/dev/null || true
     pkill -f "infinite_desktop_core.py" 2>/dev/null || true
     pkill -f "waybar -c.*lyrics.jsonc" 2>/dev/null || true
-    pkill -x hyprlax 2>/dev/null
+    pkill -x hyprlax 2>/dev/null || true
     pkill -x mpvpaper 2>/dev/null || true
-    pkill -f "pypr" 2>/dev/null
-    awww clear 0d0d0d 2>/dev/null
+    pkill -f "pypr" 2>/dev/null || true
+    awww clear 0d0d0d 2>/dev/null || true
 
-    # Free GTX 1050 VRAM by unloading any idle Ollama models
     ollama ps 2>/dev/null | awk 'NR>1 {print $1}' | xargs -r -n1 ollama stop >/dev/null 2>&1 || true
 
     notify-send -u low "GAME MODE: ON" "Effects paused & GTX 1050 VRAM cleared"
@@ -29,11 +28,17 @@ else
     rm -f "$STATE_FILE"
     hyprctl reload >/dev/null
 
+    # 1. Restore wallpaper & lyrics bar immediately (0ms delay)
     nohup ~/.local/bin/wallpaper-restore >/dev/null 2>&1 & disown
-    VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json nohup cava-bg >/dev/null 2>&1 & disown
-    pgrep -f '[i]nfinite-desktop-daemon' >/dev/null || nohup /home/xander/.local/bin/infinite-desktop-daemon >/dev/null 2>nohup python3 /home/xander/.local/bin/infinite-v2/infinite_desktop_core.py 1.6 > /tmp/infinite-desktop.log 2>&1 & disown1 & disown
     nohup waybar -c /home/xander/.config/waybar/lyrics.jsonc -s /home/xander/.config/waybar/lyrics.css >/dev/null 2>&1 & disown
-    nohup pypr >/dev/null 2>&1 & disown
 
-    notify-send -u low "GAME MODE: OFF" "Desktop visuals, visualizer & pypr restored"
+    # 2. Stagger background daemons by 0.2s so compositor & GPU resume smoothly without lag
+    (
+        sleep 0.2
+        VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json nohup cava-bg >/dev/null 2>&1 & disown
+        pgrep -f '[i]nfinite-desktop-daemon' >/dev/null || nohup /home/xander/.local/bin/infinite-desktop-daemon >/dev/null 2>&1 & disown
+        nohup pypr >/dev/null 2>&1 & disown
+    ) &
+
+    notify-send -u low "GAME MODE: OFF" "Desktop visuals & daemons restored"
 fi
