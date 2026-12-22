@@ -17,15 +17,16 @@ from hypr_ipc import (
 LOCK_FILE = "/tmp/infinite_canvas_gather.lock"
 STATE_FILE = "/tmp/infinite_canvas_gather.json"
 
-
 def get_active_workspace():
     ws = hyprctl_json(["activeworkspace"])
     return ws["id"] if ws else None
 
+def move_to_workspace_lua(addr, ws_id):
+    return f'hl.dsp.window.move({{ window = "address:{addr}", workspace = {int(ws_id)} }})'
 
 def gather_all_to_canvas(active_ws):
     clients = hyprctl_json(["clients"]) or []
-    # Gather all mapped windows from regular workspaces (id > 0), skipping special scratchpads
+    # Gather all mapped windows across all normal workspaces (id > 0), skipping special scratchpads
     windows = [
         w for w in clients
         if w.get("mapped") and w.get("workspace", {}).get("id", -1) > 0
@@ -33,7 +34,6 @@ def gather_all_to_canvas(active_ws):
     if not windows:
         return
 
-    # Sort deterministically by workspace id, then screen position
     windows.sort(key=lambda w: (w["workspace"]["id"], w["at"][0], w["at"][1]))
 
     saved = {}
@@ -50,18 +50,22 @@ def gather_all_to_canvas(active_ws):
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(saved, f, indent=2)
 
-    # Pull windows from other workspaces silently onto the active canvas workspace & float tiled ones
+    # Pull windows from other workspaces onto active_ws, float tiled ones, and keep focus on active_ws
     prep_exprs = []
+    moved_any = False
     for w in windows:
         addr = w["address"]
         if w["workspace"]["id"] != active_ws:
-            prep_exprs.append(f"dispatch movetoworkspacesilent {active_ws},address:{addr}")
+            prep_exprs.append(move_to_workspace_lua(addr, active_ws))
+            moved_any = True
         if not w.get("floating"):
             prep_exprs.append(toggle_floating_lua(addr))
+    if moved_any:
+        prep_exprs.append(f'hl.dsp.focus({{ workspace = {int(active_ws)} }})')
     if prep_exprs:
         batch(prep_exprs, timeout=5)
 
-    # Spread all windows into a clean, non-overlapping 2D infinite canvas grid
+    # Spread all gathered windows into a clean, non-overlapping 2D infinite canvas grid
     cols = max(1, math.ceil(math.sqrt(len(windows))))
     card_w, card_h = 1120, 720
     gap_x, gap_y = 140, 120
@@ -80,7 +84,6 @@ def gather_all_to_canvas(active_ws):
     if layout_exprs:
         batch(layout_exprs, timeout=5)
 
-
 def restore_from_canvas():
     try:
         with open(STATE_FILE, encoding="utf-8") as f:
@@ -90,30 +93,33 @@ def restore_from_canvas():
             os.remove(STATE_FILE)
         return
 
+    active_ws = get_active_workspace()
     clients = hyprctl_json(["clients"]) or []
     by_addr = {w["address"]: w for w in clients}
 
     restore_exprs = []
+    moved_any = False
     for addr, orig in saved.items():
         w = by_addr.get(addr)
         if not w:
             continue
-        # Restore exact floating/tiled state first
         if bool(w.get("floating", False)) != orig["floating"]:
             restore_exprs.append(toggle_floating_lua(addr))
         if orig["floating"]:
             restore_exprs.append(resize_window_exact_lua(orig["w"], orig["h"], addr))
             restore_exprs.append(move_window_exact_lua(orig["x"], orig["y"], addr))
-        # Return window to its original workspace
         if w.get("workspace", {}).get("id") != orig["ws"]:
-            restore_exprs.append(f"dispatch movetoworkspacesilent {orig['ws']},address:{addr}")
+            restore_exprs.append(move_to_workspace_lua(addr, orig["ws"]))
+            moved_any = True
+
+    if moved_any and active_ws is not None:
+        restore_exprs.append(f'hl.dsp.focus({{ workspace = {int(active_ws)} }})')
 
     if restore_exprs:
         batch(restore_exprs, timeout=5)
 
     if os.path.exists(STATE_FILE):
         os.remove(STATE_FILE)
-
 
 def main():
     lock_fd = open(LOCK_FILE, "w")
@@ -132,7 +138,6 @@ def main():
     finally:
         fcntl.flock(lock_fd, fcntl.LOCK_UN)
         lock_fd.close()
-
 
 if __name__ == "__main__":
     main()
