@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+
+if pgrep -x rofi >/dev/null 2>&1; then
+    pkill -x rofi 2>/dev/null || true
+    while pgrep -x rofi >/dev/null 2>&1; do sleep 0.01; done
+fi
+
 CFG="$HOME/.config/hypr/hyprlock-glitch.conf"
 
 CHOICE=$(printf "    Preset: Balanced CRT Glitch (Default)\n    Preset: Heavy Corruption (80 Slices + Max RGB)\n    Preset: Subtle Glitch (Low Tears, No Scanlines)\n    Preset: Clean Wallpaper (Zero Glitch)\n    Re-Roll Random Glitch Pattern\n    Edit Lock Screen Config (nvim)" | \
