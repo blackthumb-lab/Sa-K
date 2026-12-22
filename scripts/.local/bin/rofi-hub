@@ -5,6 +5,7 @@ THEME="$HOME/.config/rofi/config.rasi"
 rofi_pick() {
     local prompt="$1"
     shift
+    sleep 0.08
     printf '%s\n' "$@" | rofi -dmenu -i -theme "$THEME" -p "$prompt"
 }
 

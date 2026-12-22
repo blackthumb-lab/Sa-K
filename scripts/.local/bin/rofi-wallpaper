@@ -5,7 +5,9 @@ THUMB_DIR="$HOME/.cache/wall-thumbs"
 FROST_DIR="$HOME/.cache/wall-frost"
 
 CHOICE=""
-while true; do
+while true;
+    sleep 0.08
+do
     FOLDERS=$(find "$WALL_DIR" -mindepth 1 -maxdepth 1 -type d -not -empty -printf "%f/\n" | sort -f)
     FOLDER=$(printf "All Wallpapers/\n%s\n" "$FOLDERS" | sed '/^$/d' | rofi -dmenu -i -theme "$HOME/.config/rofi/wallpaper.rasi" -p "$ USER@ARCH:~/Pictures/Wallpapers$ ")
     [ -z "$FOLDER" ] && exit 0

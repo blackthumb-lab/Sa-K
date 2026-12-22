@@ -15,15 +15,18 @@ EXT_LOWER="${EXT,,}"
 if [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]]; then
     pkill -x hyprlax 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
-    pgrep -x mpvpaper >/dev/null || mpvpaper -f -p -l background -o "hwdec=auto no-audio loop panscan=1.0" eDP-1 "$TARGET" >/dev/null 2>&1
+    pgrep -x mpvpaper >/dev/null || nohup mpvpaper -f -p -l background -o "hwdec=auto no-audio loop panscan=1.0" eDP-1 "$TARGET" >/dev/null 2>&1 & disown
 elif [[ "$EXT_LOWER" == "gif" ]]; then
     pkill -x hyprlax 2>/dev/null || true
     pkill -x mpvpaper 2>/dev/null || true
-    pgrep -x awww-daemon >/dev/null || { nohup awww-daemon >/dev/null 2>&1 & disown; sleep 0.25; }
-    awww img "$TARGET" --transition-type none >/dev/null 2>&1
+    if ! pgrep -x awww-daemon >/dev/null; then
+        nohup awww-daemon >/dev/null 2>&1 & disown
+        for _ in {1..15}; do awww query >/dev/null 2>&1 && break; sleep 0.05; done
+    fi
+    timeout 1.5 awww img "$TARGET" --transition-type none >/dev/null 2>&1 || true
 else
     pkill -x mpvpaper 2>/dev/null || true
-    # Check if a frosted cache version exists for this wallpaper
+    pkill -x awww-daemon 2>/dev/null || true
     REL="${TARGET#$HOME/Pictures/wallpapers/}"
     SAFE_KEY="${REL//\//__}"
     FROST="$HOME/.cache/wall-frost/${SAFE_KEY}.png"
@@ -45,8 +48,6 @@ with os.fdopen(fd, "w", encoding="utf-8") as f:
 os.replace(tmp, cfg)
 ' "$DISPLAY_IMG"
 
-    pgrep -x awww-daemon >/dev/null || { nohup awww-daemon >/dev/null 2>&1 & disown; sleep 0.25; }
-    awww img "$DISPLAY_IMG" --transition-type none >/dev/null 2>&1
     pkill -x hyprlax 2>/dev/null || true
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
 fi

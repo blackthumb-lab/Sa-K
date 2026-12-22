@@ -81,6 +81,6 @@ hl.animation({ leaf = "specialWorkspaceOut", enabled = true,  speed = 3.4,  bezi
 hl.animation({ leaf = "zoomFactor",          enabled = true,  speed = 6.5,  bezier = "silk" })
 
 -- Layer Rules (Smooth animated Rofi popups + crisp translucent bar/notifications)
-hl.layer_rule({ match = { namespace = "rofi" },          blur = true, ignore_alpha = 0.2, animation = "fade" })
+hl.layer_rule({ match = { namespace = "rofi" },          blur = true, ignore_alpha = 0.2, animation = "slide top" })
 hl.layer_rule({ match = { namespace = "waybar.*" },        blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ match = { namespace = "notifications" }, blur = true, ignore_alpha = 0.2, animation = "slide right" })
