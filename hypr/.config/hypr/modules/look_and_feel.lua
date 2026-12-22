@@ -68,8 +68,8 @@ hl.animation({ leaf = "fade",                enabled = true,  speed = 3.2,  bezi
 hl.animation({ leaf = "fadeSwitch",          enabled = true,  speed = 2.8,  bezier = "silk" })
 hl.animation({ leaf = "fadeShadow",          enabled = true,  speed = 2.8,  bezier = "silk" })
 hl.animation({ leaf = "layers",              enabled = true,  speed = 3.6,  bezier = "silk" })
-hl.animation({ leaf = "layersIn",            enabled = true,  speed = 2.6,  bezier = "overshot",     style = "popin 90%" })
-hl.animation({ leaf = "layersOut",           enabled = true,  speed = 2.8,  bezier = "silk",         style = "popin 92%" })
+hl.animation({ leaf = "layersIn",            enabled = true,  speed = 4.2,  bezier = "silk",         style = "fade" })
+hl.animation({ leaf = "layersOut",           enabled = true,  speed = 6.5,  bezier = "quick",        style = "fade" })
 hl.animation({ leaf = "fadeLayersIn",        enabled = true,  speed = 2.4,  bezier = "silk" })
 hl.animation({ leaf = "fadeLayersOut",       enabled = true,  speed = 2.0,  bezier = "silk" })
 hl.animation({ leaf = "workspaces",          enabled = true,  speed = 4.5,  bezier = "silk",         style = "slidefade 15%" })
@@ -81,6 +81,6 @@ hl.animation({ leaf = "specialWorkspaceOut", enabled = true,  speed = 3.4,  bezi
 hl.animation({ leaf = "zoomFactor",          enabled = true,  speed = 6.5,  bezier = "silk" })
 
 -- Layer Rules (Smooth animated Rofi popups + crisp translucent bar/notifications)
-hl.layer_rule({ match = { namespace = "rofi" },          blur = true, ignore_alpha = 0.2, animation = "popin 88%" })
+hl.layer_rule({ match = { namespace = "rofi" },          blur = true, ignore_alpha = 0.2, animation = "fade" })
 hl.layer_rule({ match = { namespace = "waybar.*" },        blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ match = { namespace = "notifications" }, blur = true, ignore_alpha = 0.2, animation = "slide right" })

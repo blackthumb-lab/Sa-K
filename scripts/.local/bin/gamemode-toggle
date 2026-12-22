@@ -26,15 +26,21 @@ if [ ! -f "$STATE_FILE" ]; then
     notify-send -u low "GAME MODE: ON" "Effects paused & GTX 1050 VRAM cleared"
 else
     rm -f "$STATE_FILE"
-    hyprctl reload >/dev/null
+    # Restore compositor visuals directly via batch (<15ms instead of slow hyprctl reload)
+    hyprctl --batch "\
+        keyword animations:enabled 1;\
+        keyword decoration:shadow:enabled 1;\
+        keyword decoration:blur:enabled 1;\
+        keyword general:gaps_in 5;\
+        keyword general:gaps_out 10;\
+        keyword general:border_size 2;\
+        keyword decoration:rounding 10" >/dev/null
 
-    # 1. Restore wallpaper & lyrics bar immediately (0ms delay)
     nohup ~/.local/bin/wallpaper-restore >/dev/null 2>&1 & disown
     nohup waybar -c /home/xander/.config/waybar/lyrics.jsonc -s /home/xander/.config/waybar/lyrics.css >/dev/null 2>&1 & disown
 
-    # 2. Stagger background daemons by 0.2s so compositor & GPU resume smoothly without lag
     (
-        sleep 0.2
+        sleep 0.15
         VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json nohup cava-bg >/dev/null 2>&1 & disown
         pgrep -f '[i]nfinite-desktop-daemon' >/dev/null || nohup /home/xander/.local/bin/infinite-desktop-daemon >/dev/null 2>&1 & disown
         nohup pypr >/dev/null 2>&1 & disown
