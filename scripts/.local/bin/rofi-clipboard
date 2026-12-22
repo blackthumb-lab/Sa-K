@@ -3,7 +3,7 @@
 CLEAR_OPT="[ Clear Clipboard History ]"
 LIST=$(cliphist list)
 
-[ -z "$LIST" ] && exit 0
+[ -z "$LIST" ] && { notify-send -u low "Clipboard" "Clipboard history is empty"; exit 0; }
 
 CHOICE=$(printf "%s\n%s" "$CLEAR_OPT" "$LIST" | rofi -dmenu -modi "" -theme "$HOME/.config/rofi/config.rasi" -p "$ USER@ARCH:~/Clipboard$ ")
 
