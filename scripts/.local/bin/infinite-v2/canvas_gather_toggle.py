@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+import fcntl
+import json
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from hypr_ipc import (
+    batch,
+    hyprctl_json,
+    move_window_exact_lua,
+    resize_window_exact_lua,
+    toggle_floating_lua,
+)
+
+LOCK_FILE = "/tmp/infinite_canvas_gather.lock"
+STATE_FILE = "/tmp/infinite_canvas_gather.json"
+
+
+def get_active_workspace():
+    ws = hyprctl_json(["activeworkspace"])
+    return ws["id"] if ws else None
+
+
+def gather_all_to_canvas(active_ws):
+    clients = hyprctl_json(["clients"]) or []
+    # Gather all mapped windows from regular workspaces (id > 0), skipping special scratchpads
+    windows = [
+        w for w in clients
+        if w.get("mapped") and w.get("workspace", {}).get("id", -1) > 0
+    ]
+    if not windows:
+        return
+
+    # Sort deterministically by workspace id, then screen position
+    windows.sort(key=lambda w: (w["workspace"]["id"], w["at"][0], w["at"][1]))
+
+    saved = {}
+    for w in windows:
+        saved[w["address"]] = {
+            "ws": w["workspace"]["id"],
+            "floating": bool(w.get("floating", False)),
+            "x": w["at"][0],
+            "y": w["at"][1],
+            "w": w["size"][0],
+            "h": w["size"][1],
+        }
+
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(saved, f, indent=2)
+
+    # Pull windows from other workspaces silently onto the active canvas workspace & float tiled ones
+    prep_exprs = []
+    for w in windows:
+        addr = w["address"]
+        if w["workspace"]["id"] != active_ws:
+            prep_exprs.append(f"dispatch movetoworkspacesilent {active_ws},address:{addr}")
+        if not w.get("floating"):
+            prep_exprs.append(toggle_floating_lua(addr))
+    if prep_exprs:
+        batch(prep_exprs, timeout=5)
+
+    # Spread all windows into a clean, non-overlapping 2D infinite canvas grid
+    cols = max(1, math.ceil(math.sqrt(len(windows))))
+    card_w, card_h = 1120, 720
+    gap_x, gap_y = 140, 120
+    start_x, start_y = 120, 90
+
+    layout_exprs = []
+    for idx, w in enumerate(windows):
+        addr = w["address"]
+        col = idx % cols
+        row = idx // cols
+        x = start_x + col * (card_w + gap_x)
+        y = start_y + row * (card_h + gap_y)
+        layout_exprs.append(resize_window_exact_lua(card_w, card_h, addr))
+        layout_exprs.append(move_window_exact_lua(x, y, addr))
+
+    if layout_exprs:
+        batch(layout_exprs, timeout=5)
+
+
+def restore_from_canvas():
+    try:
+        with open(STATE_FILE, encoding="utf-8") as f:
+            saved = json.load(f)
+    except Exception:
+        if os.path.exists(STATE_FILE):
+            os.remove(STATE_FILE)
+        return
+
+    clients = hyprctl_json(["clients"]) or []
+    by_addr = {w["address"]: w for w in clients}
+
+    restore_exprs = []
+    for addr, orig in saved.items():
+        w = by_addr.get(addr)
+        if not w:
+            continue
+        # Restore exact floating/tiled state first
+        if bool(w.get("floating", False)) != orig["floating"]:
+            restore_exprs.append(toggle_floating_lua(addr))
+        if orig["floating"]:
+            restore_exprs.append(resize_window_exact_lua(orig["w"], orig["h"], addr))
+            restore_exprs.append(move_window_exact_lua(orig["x"], orig["y"], addr))
+        # Return window to its original workspace
+        if w.get("workspace", {}).get("id") != orig["ws"]:
+            restore_exprs.append(f"dispatch movetoworkspacesilent {orig['ws']},address:{addr}")
+
+    if restore_exprs:
+        batch(restore_exprs, timeout=5)
+
+    if os.path.exists(STATE_FILE):
+        os.remove(STATE_FILE)
+
+
+def main():
+    lock_fd = open(LOCK_FILE, "w")
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit(0)
+
+    try:
+        if os.path.exists(STATE_FILE):
+            restore_from_canvas()
+        else:
+            ws = get_active_workspace()
+            if ws is not None:
+                gather_all_to_canvas(ws)
+    finally:
+        fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        lock_fd.close()
+
+
+if __name__ == "__main__":
+    main()
