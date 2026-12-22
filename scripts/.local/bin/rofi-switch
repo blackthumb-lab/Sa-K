@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+TARGET="$1"
+[ -z "$TARGET" ] && exit 1
+
+if pgrep -x rofi >/dev/null 2>&1; then
+    pkill -x rofi 2>/dev/null || true
+    sleep 0.12
+fi
+
+exec "$TARGET"
