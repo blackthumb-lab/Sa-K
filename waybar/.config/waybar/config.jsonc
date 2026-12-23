@@ -123,8 +123,7 @@
         "format": "RAM {percentage}%"
     },
     "temperature": {
-        "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
-        "input-filename": "temp1_input",
+        "thermal-zone": 8,
         "interval": 5,
         "critical-threshold": 85,
         "format": "TEMP {temperatureC}C",
