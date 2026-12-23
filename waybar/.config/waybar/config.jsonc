@@ -123,7 +123,8 @@
         "format": "RAM {percentage}%"
     },
     "temperature": {
-        "hwmon-path": "/sys/class/hwmon/hwmon5/temp1_input",
+        "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
+        "input-filename": "temp1_input",
         "interval": 5,
         "critical-threshold": 85,
         "format": "TEMP {temperatureC}C",
@@ -208,8 +209,6 @@
     "group/device": {
         "orientation": "horizontal",
         "modules": [
-            "battery",
-            "custom/sep",
             "backlight",
             "custom/sep",
             "pulseaudio"
