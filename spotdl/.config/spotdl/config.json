@@ -48,7 +48,7 @@
     "only_verified_results": false,
     "sync_without_deleting": false,
     "max_filename_length": null,
-    "yt_dlp_args": "--extractor-args \"youtube:player_client=tv,web_safari\" --format \"ba/b\" --concurrent-fragments 4",
+    "yt_dlp_args": null,
     "detect_formats": null,
     "save_errors": null,
     "ignore_albums": null,
