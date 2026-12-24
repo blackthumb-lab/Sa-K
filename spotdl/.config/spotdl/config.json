@@ -13,11 +13,7 @@
         "youtube-music",
         "youtube"
     ],
-    "lyrics_providers": [
-        "genius",
-        "azlyrics",
-        "musixmatch"
-    ],
+    "lyrics_providers": [],
     "genius_token": "alXXDbPZtK1m2RrZ8I4k2Hn8Ahsd0Gh_o076HYvcdlBvmc0ULL1H8Z8xRlew5qaG",
     "playlist_numbering": false,
     "playlist_retain_track_cover": false,
@@ -33,7 +29,7 @@
     "save_file": null,
     "filter_results": false,
     "album_type": null,
-    "threads": 4,
+    "threads": 8,
     "cookie_file": null,
     "restrict": null,
     "print_errors": true,
@@ -52,7 +48,7 @@
     "only_verified_results": false,
     "sync_without_deleting": false,
     "max_filename_length": null,
-    "yt_dlp_args": "--extractor-args \"youtube:player_client=tv,web_safari\" --format \"ba/b\"",
+    "yt_dlp_args": "--extractor-args \"youtube:player_client=tv,web_safari\" --format \"ba/b\" --concurrent-fragments 4",
     "detect_formats": null,
     "save_errors": null,
     "ignore_albums": null,
