@@ -8,7 +8,7 @@ fi
 WALL_DIR="$HOME/Pictures/wallpapers"
 THUMB_DIR="$HOME/.cache/wall-thumbs"
 FROST_DIR="$HOME/.cache/wall-frost"
-THEME="$HOME/.config/rofi/wallpaper-preview.rasi"
+THEME="$HOME/.config/rofi/wallpaper.rasi"
 
 mkdir -p "$HOME/.cache" "$THUMB_DIR" "$FROST_DIR"
 
@@ -44,12 +44,12 @@ while true; do
     FOLDERS=$(find "$WALL_DIR" -mindepth 1 -maxdepth 1 -type d -not -empty -printf "%f/\n" | sort -f)
     FOLDER=$(
         {
-            printf "All Wallpapers/\0icon\x1ffolder\n"
+            printf "All Wallpapers/\n"
             while IFS= read -r fld; do
                 [ -z "$fld" ] && continue
-                printf "%s\0icon\x1ffolder\n" "$fld"
+                printf "%s\n" "$fld"
             done <<< "$FOLDERS"
-        } | rofi -dmenu -i -show-icons -theme "$THEME" -p "$ USER@ARCH:~/Pictures/Wallpapers$ "
+        } | rofi -dmenu -i -theme "$THEME" -p "$ USER@ARCH:~/Pictures/Wallpapers$ "
     )
     [ -z "$FOLDER" ] && exit 0
 
@@ -59,9 +59,8 @@ while true; do
             find "$WALL_DIR" -type f -iregex '.*\.\(jpg\|jpeg\|png\|webp\|gif\|mp4\|webm\)' | sort -f | while read -r f; do
                 rel="${f#$WALL_DIR/}"
                 safe="${rel//\//__}"
-                icon=$(make_icon "$f" "$safe")
-                printf "%s\0icon\x1f%s\n" "$rel" "$icon"
-            done | rofi -dmenu -i -show-icons -theme "$THEME" -p "$ USER@ARCH:~/Wallpapers/All$ "
+                printf "%s\n" "$rel"
+            done | rofi -dmenu -i -theme "$THEME" -p "$ USER@ARCH:~/Wallpapers/All$ "
         )
         [ -z "$FILE" ] && continue
         CHOICE="$FILE"
@@ -69,14 +68,13 @@ while true; do
     else
         FILE=$(
             {
-                printf "../\0icon\x1fgo-up\n"
+                printf "../\n"
                 find "$WALL_DIR/$FOLDER_NAME" -maxdepth 1 -type f -iregex '.*\.\(jpg\|jpeg\|png\|webp\|gif\|mp4\|webm\)' | sort -f | while read -r f; do
                     fn=$(basename "$f")
                     safe="${FOLDER_NAME}__${fn}"
-                    icon=$(make_icon "$f" "$safe")
-                    printf "%s\0icon\x1f%s\n" "$fn" "$icon"
+                    printf "%s\n" "$fn"
                 done
-            } | rofi -dmenu -i -show-icons -theme "$THEME" -p "$ USER@ARCH:~/Wallpapers/$FOLDER_NAME$ "
+            } | rofi -dmenu -i -theme "$THEME" -p "$ USER@ARCH:~/Wallpapers/$FOLDER_NAME$ "
         )
         [ -z "$FILE" ] && exit 0
         [ "$FILE" = "../" ] && continue
