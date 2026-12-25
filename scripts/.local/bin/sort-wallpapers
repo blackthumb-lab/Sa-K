@@ -74,3 +74,4 @@ else:
         shutil.move(src, dst)
         print(f"  {os.path.basename(src)} -> {cat}/")
 PY
+/home/xander/.local/bin/wall-clean

@@ -3,8 +3,8 @@ palette = "wallpaper"
 format = "$username$hostname$directory$git_branch$git_state$git_status$cmd_duration$line_break$python$character"
 
 [palettes.wallpaper]
-accent = "#C4CC1F"
-accent2 = "#C01FCC"
+accent = "#CCCB1F"
+accent2 = "#47749E"
 
 [directory]
 style = "bold accent"

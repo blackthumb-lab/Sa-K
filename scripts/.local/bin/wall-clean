@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+python3 - << 'PY'
+import os
+
+wall_dir = os.path.expanduser("~/Pictures/wallpapers")
+cache_dirs = [
+    os.path.expanduser("~/.cache/wall-thumbs"),
+    os.path.expanduser("~/.cache/wall-frost"),
+]
+exts = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".webm"}
+
+valid_keys = set()
+for root, _, files in os.walk(wall_dir):
+    for fn in files:
+        if os.path.splitext(fn)[1].lower() in exts:
+            rel = os.path.relpath(os.path.join(root, fn), wall_dir)
+            valid_keys.add(rel.replace("/", "__"))
+
+removed = 0
+for cdir in cache_dirs:
+    if not os.path.isdir(cdir):
+        continue
+    for fn in os.listdir(cdir):
+        matched = any(fn.startswith(key + ".") or fn.startswith(key + "_") for key in valid_keys)
+        if not matched:
+            os.remove(os.path.join(cdir, fn))
+            removed += 1
+
+print(f"Cleaned {removed} orphaned wallpaper cache file(s).")
+PY
