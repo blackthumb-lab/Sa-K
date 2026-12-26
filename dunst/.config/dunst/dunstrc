@@ -12,7 +12,7 @@
     padding = 12
     horizontal_padding = 14
     frame_width = 1
-    frame_color = "#CCCB1F"
+    frame_color = "#7E1FCC"
     gap_size = 6
     font = JetBrainsMono Nerd Font 10
     format = "<b>%s</b>\n%b"
@@ -23,20 +23,20 @@
 [urgency_low]
     background = "#11111bd9"
     foreground = "#eff2fa"
-    highlight = "#CCCB1F"
+    highlight = "#7E1FCC"
     timeout = 4
 
 [urgency_normal]
     background = "#11111bd9"
     foreground = "#eff2fa"
-    highlight = "#CCCB1F"
+    highlight = "#7E1FCC"
     timeout = 5
 
 [urgency_critical]
     background = "#11111be6"
     foreground = "#eff2fa"
     frame_color = "#bf616a"
-    highlight = "#CCCB1F"
+    highlight = "#7E1FCC"
     timeout = 0
 
 [ui-sfx-sound]

@@ -15,7 +15,7 @@ EXT_LOWER="${EXT,,}"
 if [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]]; then
     pkill -x hyprlax 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
-    pgrep -x mpvpaper >/dev/null || nohup mpvpaper -f -p -l background -o "hwdec=auto no-audio loop panscan=1.0" eDP-1 "$TARGET" >/dev/null 2>&1 & disown
+    pgrep -x mpvpaper >/dev/null || nohup mpvpaper -f -p -l background -o "hwdec=no no-audio loop panscan=1.0 no-config" eDP-1 "$TARGET" >/dev/null 2>&1 & disown
 elif [[ "$EXT_LOWER" == "gif" ]]; then
     pkill -x hyprlax 2>/dev/null || true
     pkill -x mpvpaper 2>/dev/null || true
