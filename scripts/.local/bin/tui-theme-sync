@@ -60,6 +60,7 @@ with open(fzf_sh, "w", encoding="utf-8") as f:
     )
 
 
+
 # Sync VSCodium workbench.colorCustomizations + greetd-tuigreet theme to current wal colors
 def _sync_vscodium_and_tuigreet():
     import json, os, re, subprocess
@@ -140,7 +141,4 @@ def _sync_vscodium_and_tuigreet():
             if os.path.exists(tmp_g):
                 os.remove(tmp_g)
 
-try:
-    _sync_vscodium_and_tuigreet()
-except Exception:
-    pass
+_sync_vscodium_and_tuigreet()
