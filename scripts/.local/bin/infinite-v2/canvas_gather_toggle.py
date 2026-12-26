@@ -16,7 +16,7 @@ from hypr_ipc import (
 
 LOCK_FILE = "/tmp/infinite_canvas_gather.lock"
 STATE_FILE = "/tmp/infinite_canvas_gather.json"
-MEMORY_FILE = "/tmp/infinite_canvas_memory.json"
+MEMORY_FILE = os.path.expanduser("~/.cache/infinite_canvas_memory.json")
 
 def get_active_workspace():
     ws = hyprctl_json(["activeworkspace"])

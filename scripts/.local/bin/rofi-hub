@@ -112,6 +112,7 @@ menu_rice() {
             "    Lock Screen Style (rofi-lock-style)" \
             "    Toggle Game Mode (gamemode-toggle)" \
             "    Reset Cava-BG (cava-bg-reset)" \
+            "    Reset Infinite Canvas Layout (canvas-reset)" \
             "    Sync Dotfiles to GitHub (dots-sync)" \
             "🧹 System Optimize Sweep (sys-optimize)" \
             "    Screen Color Picker (color-picker)")
@@ -123,6 +124,7 @@ menu_rice() {
             *"(rofi-lock-style)"*) run_bg "~/.local/bin/rofi-lock-style"; exit 0 ;;
             *"(gamemode-toggle)"*) run_bg "~/.local/bin/gamemode-toggle"; exit 0 ;;
             *"(cava-bg-reset)"*)   run_bg "~/.local/bin/cava-bg-reset"; exit 0 ;;
+            *"(canvas-reset)"*)    rm -f ~/.cache/infinite_canvas_memory.json /tmp/infinite_canvas_gather.json && notify-send -u low "Infinite Canvas" "Saved canvas layout reset to default grid"; exit 0 ;;
             *"(dots-sync)"*)       run_term "~/.local/bin/dots-sync; echo; read -p 'Press Enter to close...'"; exit 0 ;;
             *"(sys-optimize)"*)    run_term "~/.local/bin/sys-optimize; echo; read -p 'Press Enter to close...'"; exit 0 ;;
             *"(color-picker)"*)    run_bg "~/.local/bin/color-picker"; exit 0 ;;

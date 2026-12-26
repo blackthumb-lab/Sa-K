@@ -58,3 +58,87 @@ with open(fzf_sh, "w", encoding="utf-8") as f:
         f'export FZF_DEFAULT_OPTS="--color=bg+:#181825,bg:-1,spinner:{c1},hl:{c2},'
         f'fg:#cdd6f4,header:{c2},info:{c1},pointer:{c1},marker:{c1},fg+:#ffffff,prompt:{c1},hl+:{c1},border:{c1}"\n'
     )
+
+# Sync VSCodium workbench.colorCustomizations + greetd-tuigreet theme to current wal colors
+python3 - << 'PY' 2>/dev/null
+import json, os, re, subprocess
+
+wal_path = os.path.expanduser("~/.cache/wal/colors.json")
+if not os.path.exists(wal_path):
+    raise SystemExit(0)
+
+wal = json.load(open(wal_path, encoding="utf-8"))
+bg = wal["special"]["background"]
+fg = wal["special"]["foreground"]
+c = wal["colors"]
+acc1 = c.get("color2") or c.get("color4") or "#89b4fa"
+acc2 = c.get("color1") or c.get("color5") or "#f38ba8"
+
+def darken(hex_col, factor=0.78):
+    h = hex_col.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return f"#{int(r*factor):02x}{int(g*factor):02x}{int(b*factor):02x}"
+
+bg_dark = darken(bg, 0.72)
+bg_mid = darken(bg, 0.88)
+
+# 1. Update VSCodium settings.json cleanly
+vsc_path = os.path.expanduser("~/.config/VSCodium/User/settings.json")
+if os.path.exists(vsc_path):
+    try:
+        vsc = json.load(open(vsc_path, encoding="utf-8"))
+    except Exception:
+        vsc = {}
+    vsc["workbench.colorCustomizations"] = {
+        "editor.background": bg,
+        "editor.foreground": fg,
+        "editorCursor.foreground": acc1,
+        "editor.selectionBackground": acc1 + "44",
+        "editor.lineHighlightBackground": acc1 + "18",
+        "sideBar.background": bg_dark,
+        "sideBar.foreground": fg,
+        "sideBarTitle.foreground": acc1,
+        "activityBar.background": bg_dark,
+        "activityBar.foreground": acc1,
+        "activityBarBadge.background": acc1,
+        "activityBarBadge.foreground": bg_dark,
+        "statusBar.background": bg_dark,
+        "statusBar.foreground": acc1,
+        "titleBar.activeBackground": bg_dark,
+        "titleBar.activeForeground": fg,
+        "tab.activeBackground": bg,
+        "tab.inactiveBackground": bg_mid,
+        "tab.activeBorderTop": acc1,
+        "panel.background": bg_dark,
+        "terminal.background": bg,
+        "terminal.foreground": fg,
+        "focusBorder": acc1,
+    }
+    json.dump(vsc, open(vsc_path, "w", encoding="utf-8"), indent=4)
+
+# 2. Update greetd-tuigreet ANSI accent color to match wallpaper's dominant accent
+greetd_cfg = "/etc/greetd/config.toml"
+if os.path.exists(greetd_cfg):
+    h = acc1.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    ansi_palette = {
+        "red": (220, 80, 80),
+        "green": (80, 200, 120),
+        "yellow": (230, 190, 80),
+        "blue": (80, 140, 230),
+        "magenta": (210, 100, 210),
+        "cyan": (80, 210, 210),
+    }
+    best_ansi = min(
+        ansi_palette,
+        key=lambda k: (r - ansi_palette[k][0])**2 + (g - ansi_palette[k][1])**2 + (b - ansi_palette[k][2])**2
+    )
+    gtxt = open(greetd_cfg, encoding="utf-8").read()
+    new_theme = f"border={best_ansi};text=white;prompt={best_ansi};time={best_ansi};action={best_ansi};button={best_ansi};container=black;input=white"
+    new_gtxt = re.sub(r'--theme\s+\S+', f'--theme {new_theme}', gtxt)
+    if new_gtxt != gtxt:
+        tmp_g = "/tmp/greetd-config.toml"
+        open(tmp_g, "w", encoding="utf-8").write(new_gtxt)
+        subprocess.run(["sudo", "-n", "/usr/bin/install", "-m", "644", tmp_g, greetd_cfg], check=False)
+        os.remove(tmp_g)
+PY

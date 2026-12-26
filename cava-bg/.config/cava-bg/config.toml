@@ -37,17 +37,17 @@ spiral_turns = 2.0
 mirror_gap = 0.04
 
 [audio.bar_color]
-hex = "#7E1FCC"
+hex = "#CCCB1F"
 alpha = 0.75
 
 [colors]
 extract_from_wallpaper = false
 extraction_mode = "Vibrant"
 palette = [
-    [0.374, 0.074, 0.620, 1.0],
-    [0.074, 0.296, 0.620, 1.0],
-    [0.374, 0.074, 0.620, 1.0],
-    [0.074, 0.296, 0.620, 1.0],
+    [0.620, 0.617, 0.074, 1.0],
+    [0.074, 0.356, 0.620, 1.0],
+    [0.620, 0.617, 0.074, 1.0],
+    [0.074, 0.356, 0.620, 1.0],
 ]
 gradient_direction = "LeftToRight"
 use_gradient = true
