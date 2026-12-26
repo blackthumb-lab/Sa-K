@@ -61,26 +61,15 @@ with open(fzf_sh, "w", encoding="utf-8") as f:
 
 
 
-# Sync VSCodium workbench.colorCustomizations + greetd-tuigreet theme to current wal colors
-def _sync_vscodium_and_tuigreet():
+
+# Sync VSCodium workbench.colorCustomizations + greetd-tuigreet theme using c1, c2
+def _sync_vscodium_and_tuigreet(acc1, acc2):
     import json, os, re, subprocess
-    wal_path = os.path.expanduser("~/.cache/wal/colors.json")
-    if not os.path.exists(wal_path):
-        return
 
-    wal = json.load(open(wal_path, encoding="utf-8"))
-    bg = wal["special"]["background"]
-    fg = wal["special"]["foreground"]
-    c = wal["colors"]
-    acc1 = c.get("color2") or c.get("color4") or "#89b4fa"
-
-    def darken(hex_col, factor=0.78):
-        h = hex_col.lstrip("#")
-        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
-        return f"#{int(r*factor):02x}{int(g*factor):02x}{int(b*factor):02x}"
-
-    bg_dark = darken(bg, 0.72)
-    bg_mid = darken(bg, 0.88)
+    bg = "#0d0d0d"
+    bg_dark = "#090909"
+    bg_mid = "#141414"
+    fg = "#eaeaea"
 
     vsc_path = os.path.expanduser("~/.config/VSCodium/User/settings.json")
     if os.path.exists(vsc_path):
@@ -111,7 +100,7 @@ def _sync_vscodium_and_tuigreet():
             "panel.background": bg_dark,
             "terminal.background": bg,
             "terminal.foreground": fg,
-            "focusBorder": acc1,
+            "focusBorder": acc2,
         }
         json.dump(vsc, open(vsc_path, "w", encoding="utf-8"), indent=4)
 
@@ -141,4 +130,4 @@ def _sync_vscodium_and_tuigreet():
             if os.path.exists(tmp_g):
                 os.remove(tmp_g)
 
-_sync_vscodium_and_tuigreet()
+_sync_vscodium_and_tuigreet(c1, c2)
