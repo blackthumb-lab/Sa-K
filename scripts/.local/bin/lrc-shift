@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Usage: lrc-shift -4.5  (shifts current playing song's .lrc earlier by 4.5s)
+#        lrc-shift +3.0  (shifts current playing song's .lrc later by 3.0s)
+
+DELTA="${1:-}"
+if [ -z "$DELTA" ]; then
+    echo "Usage: lrc-shift <seconds>   (e.g. lrc-shift -4.5 or lrc-shift +3.0)"
+    exit 1
+fi
+
+REL_FILE=$(mpc current -f "%file%" 2>/dev/null)
+if [ -z "$REL_FILE" ]; then
+    echo "No song currently playing in MPD."
+    exit 1
+fi
+
+LRC_PATH="$HOME/Music/${REL_FILE%.*}.lrc"
+if [ ! -f "$LRC_PATH" ]; then
+    echo "No .lrc file found at: $LRC_PATH"
+    exit 1
+fi
+
+python3 - "$LRC_PATH" "$DELTA" << 'PY'
+import re, sys
+
+path = sys.argv[1]
+delta = float(sys.argv[2])
+tag_re = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\]")
+
+def shift_match(m):
+    t = max(0.0, int(m.group(1)) * 60 + float(m.group(2)) + delta)
+    mins = int(t // 60)
+    secs = t - mins * 60
+    return f"[{mins:02d}:{secs:05.2f}]"
+
+txt = open(path, encoding="utf-8").read()
+new_txt = tag_re.sub(shift_match, txt)
+open(path, "w", encoding="utf-8").write(new_txt)
+print(f"Shifted {path} by {delta:+.2f}s!")
+PY
