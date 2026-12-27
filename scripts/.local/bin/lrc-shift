@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Usage: lrc-shift -4.5  (shifts current playing song's .lrc earlier by 4.5s)
-#        lrc-shift +3.0  (shifts current playing song's .lrc later by 3.0s)
+# Usage:
+#   lrc-shift -4.5                   -> flat offset (-4.5s)
+#   lrc-shift 3.0=16.25 180.0=195.5  -> 2-point linear stretch (actual_sec=lrc_sec)
 
-DELTA="${1:-}"
-if [ -z "$DELTA" ]; then
-    echo "Usage: lrc-shift <seconds>   (e.g. lrc-shift -4.5 or lrc-shift +3.0)"
+if [ -z "${1:-}" ]; then
+    echo "Usage: lrc-shift <delta> OR lrc-shift <actual1=lrc1> <actual2=lrc2>"
     exit 1
 fi
 
@@ -20,21 +20,31 @@ if [ ! -f "$LRC_PATH" ]; then
     exit 1
 fi
 
-python3 - "$LRC_PATH" "$DELTA" << 'PY'
+python3 - "$LRC_PATH" "$@" << 'PY'
 import re, sys
 
 path = sys.argv[1]
-delta = float(sys.argv[2])
+args = sys.argv[2:]
 tag_re = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\]")
 
+if len(args) == 2 and "=" in args[0] and "=" in args[1]:
+    a1, l1 = map(float, args[0].split("=", 1))
+    a2, l2 = map(float, args[1].split("=", 1))
+    scale = (a2 - a1) / (l2 - l1)
+    map_fn = lambda t: max(0.0, a1 + (t - l1) * scale)
+    msg = f"2-point synced ({a1}s={l1}s -> {a2}s={l2}s)"
+else:
+    delta = float(args[0])
+    map_fn = lambda t: max(0.0, t + delta)
+    msg = f"shifted by {delta:+.2f}s"
+
 def shift_match(m):
-    t = max(0.0, int(m.group(1)) * 60 + float(m.group(2)) + delta)
+    t = map_fn(int(m.group(1)) * 60 + float(m.group(2)))
     mins = int(t // 60)
     secs = t - mins * 60
     return f"[{mins:02d}:{secs:05.2f}]"
 
 txt = open(path, encoding="utf-8").read()
-new_txt = tag_re.sub(shift_match, txt)
-open(path, "w", encoding="utf-8").write(new_txt)
-print(f"Shifted {path} by {delta:+.2f}s!")
+open(path, "w", encoding="utf-8").write(tag_re.sub(shift_match, txt))
+print(f"Updated {path} ({msg})!")
 PY
