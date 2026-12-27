@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+if pgrep -x rofi >/dev/null 2>&1; then
+    pkill -x rofi 2>/dev/null || true
+    while pgrep -x rofi >/dev/null 2>&1; do sleep 0.01; done
+fi
+
+SINKS=$(python3 - << 'PY'
+import re, subprocess
+out = subprocess.check_output(["wpctl", "status"], text=True, stderr=subprocess.DEVNULL)
+in_sinks = False
+for line in out.splitlines():
+    if "Sinks:" in line:
+        in_sinks = True; continue
+    if in_sinks:
+        if "Sources:" in line or "Filters:" in line or line.strip() == "":
+            if line.strip() != "": break
+            continue
+        m = re.search(r'(\*?)\s*(\d+)\.\s+(.+?)\s+\[vol:', line)
+        if m:
+            mark = "● " if m.group(1) == "*" else "  "
+            print(f"{mark}{m.group(3).strip()}  [{m.group(2)}]")
+PY
+)
+
+[ -z "$SINKS" ] && exit 0
+CHOICE=$(printf "%s\n" "$SINKS" | rofi -dmenu -theme ~/.config/rofi/wallpaper.rasi -p "Audio Output: ")
+ID=$(echo "$CHOICE" | grep -oP '\[\K\d+(?=\])')
+if [ -n "$ID" ]; then
+    wpctl set-default "$ID"
+    notify-send -u low "Audio Output" "$(echo "$CHOICE" | sed 's/  \[[0-9]*\]//;s/^[● ]*//')"
+fi

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+WALL_DIR="$HOME/Pictures/wallpapers"
+CURR=$(cat ~/.cache/current_wallpaper 2>/dev/null)
+PICK=$(find "$WALL_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.mp4' -o -iname '*.webm' \) ! -path "$CURR" | shuf -n 1)
+[ -z "$PICK" ] && exit 1
+
+echo "$PICK" > ~/.cache/current_wallpaper
+~/.local/bin/wallpaper-restore
+/home/xander/.local/bin/rmpc-sync >/dev/null 2>&1 &
+notify-send -u low "Wallpaper Shuffled" "$(basename "$PICK")"
