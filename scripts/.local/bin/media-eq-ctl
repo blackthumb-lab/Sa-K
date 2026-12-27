@@ -69,7 +69,7 @@ def get_sink_name():
     return "PipeWire Default Sink"
 
 def mpd_info():
-    res = {"title": "No Track Playing", "artist": "MPD Stopped", "state": "stop", "elapsed": 0.0, "duration": 0.0, "cover": ""}
+    res = {"lyric": "", "title": "No Track Playing", "artist": "MPD Stopped", "state": "stop", "elapsed": 0.0, "duration": 0.0, "cover": ""}
     try:
         s = socket.create_connection(("127.0.0.1", 6600), timeout=0.4)
         f = s.makefile("r", encoding="utf-8", errors="ignore")
@@ -104,6 +104,22 @@ def mpd_info():
                 open(tag_file, "w").write(h)
             if os.path.exists(COVER_TMP) and os.path.getsize(COVER_TMP) > 0:
                 res["cover"] = f"{COVER_TMP}?v={h}"
+            lrc_path = os.path.join(MUSIC_DIR, os.path.splitext(rel)[0] + ".lrc")
+            if os.path.exists(lrc_path):
+                import bisect
+                entries = []
+                tag_re = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\]")
+                with open(lrc_path, encoding="utf-8", errors="ignore") as lf:
+                    for line in lf:
+                        ms = list(tag_re.finditer(line))
+                        if ms:
+                            lyr = tag_re.sub("", line).strip()
+                            for m in ms:
+                                entries.append((int(m.group(1)) * 60 + float(m.group(2)), lyr))
+                entries.sort(key=lambda x: x[0])
+                if entries:
+                    idx = bisect.bisect_right([t for t, _ in entries], res["elapsed"]) - 1
+                    res["lyric"] = "♪" if (idx < 0 or not entries[idx][1]) else entries[idx][1]
     except Exception:
         pass
     return res

@@ -7,13 +7,13 @@ import Quickshell.Io
 PanelWindow {
     id: root
     anchors.top: true; anchors.left: true; margins.top: 40; margins.left: 120
-    implicitWidth: 430; implicitHeight: 212; color: "transparent"
+    implicitWidth: 430; implicitHeight: 262; color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     property string accent1: "#89b4fa"; property string accent2: "#f38ba8"
     property string trackTitle: "Loading..."; property string trackArtist: ""; property string playState: "stop"
     property real elapsed: 0; property real duration: 1; property string coverPath: ""
-    property string sinkName: "PipeWire"
+    property string sinkName: "PipeWire"; property string currentLyric: ""
     readonly property string uiFont: "Iosevka Nerd Font Propo"
 
     function fmtTime(sec) { let s = Math.max(0, Math.floor(sec)); let m = Math.floor(s / 60); let r = s % 60; return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r }
@@ -28,7 +28,7 @@ PanelWindow {
                     root.accent1 = d.accent1 || root.accent1; root.accent2 = d.accent2 || root.accent2
                     root.trackTitle = d.title || "No Track Playing"; root.trackArtist = d.artist || ""
                     root.playState = d.state || "stop"; root.elapsed = d.elapsed || 0; root.duration = Math.max(1, d.duration || 1)
-                    root.coverPath = d.cover || ""; root.sinkName = d.sink || "PipeWire"
+                    root.coverPath = d.cover || ""; root.sinkName = d.sink || "PipeWire"; root.currentLyric = d.lyric || ""
                 } catch (e) {}
             }
         }
@@ -128,6 +128,21 @@ PanelWindow {
                             }
                         }
                     }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true; height: 38; color: "#4d0d0d0d"; border.color: Qt.rgba(1, 1, 1, 0.14); border.width: 1
+                Text {
+                    id: lyricTxt
+                    anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                    verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
+                    text: root.currentLyric !== "" ? root.currentLyric : "♪  [ no synced .lrc ]"
+                    color: root.currentLyric !== "" ? root.accent1 : "#7f849c"
+                    font.family: root.uiFont; font.pixelSize: 12; font.bold: root.currentLyric !== ""
+                    elide: Text.ElideRight
+                    onTextChanged: { opacity = 0.25; lyrFade.start() }
+                    NumberAnimation { id: lyrFade; target: lyricTxt; property: "opacity"; from: 0.25; to: 1.0; duration: 180 }
                 }
             }
         }
