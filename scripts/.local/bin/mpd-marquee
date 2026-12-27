@@ -1,32 +1,65 @@
 #!/usr/bin/env python3
-import subprocess, time, json
+import bisect, json, os, re, socket, time
 
 WIDTH = 22
 SEP = "   ✦   "
 offset = 0
 last_text = ""
+cached_lrc = None
+cached_mtime = 0
+cached_entries = []
+music_dir = os.path.expanduser("~/Music")
+
+def mpd_query():
+    try:
+        s = socket.create_connection(("127.0.0.1", 6600), timeout=0.4)
+        f = s.makefile("r", encoding="utf-8", errors="ignore")
+        f.readline()
+        s.sendall(b"command_list_begin\nstatus\ncurrentsong\ncommand_list_end\n")
+        info = {}
+        for line in f:
+            line = line.rstrip("\n")
+            if line == "OK":
+                break
+            if ": " in line:
+                k, v = line.split(": ", 1)
+                info[k] = v
+        s.close()
+        return info
+    except Exception:
+        return None
+
+def load_lrc(path):
+    entries = []
+    tag_re = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\]")
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            matches = list(tag_re.finditer(line))
+            if not matches:
+                continue
+            lyric = tag_re.sub("", line).strip()
+            for m in matches:
+                entries.append((int(m.group(1)) * 60 + float(m.group(2)), lyric))
+    entries.sort(key=lambda x: x[0])
+    return entries
 
 while True:
-    try:
-        out = subprocess.check_output(
-            ["mpc", "current", "-f", "%artist% - %title%"],
-            text=True, stderr=subprocess.DEVNULL
-        ).strip()
-        status = subprocess.check_output(
-            ["mpc", "status"],
-            text=True, stderr=subprocess.DEVNULL
-        )
-        playing = "[playing]" in status
-    except Exception:
-        out = ""
-        playing = False
-
-    if not out:
+    info = mpd_query()
+    if not info or info.get("state") not in ("play", "pause") or "file" not in info:
         print(json.dumps({"text": "", "class": "stopped"}), flush=True)
         last_text = ""
         offset = 0
-        time.sleep(1.0)
+        time.sleep(0.8)
         continue
+
+    playing = info.get("state") == "play"
+    rel_file = info["file"]
+    artist = info.get("Artist", "")
+    title = info.get("Title", "")
+    if artist and title:
+        out = f"{artist} - {title}"
+    else:
+        out = os.path.splitext(os.path.basename(rel_file))[0]
 
     if out != last_text:
         last_text = out
@@ -42,7 +75,28 @@ while True:
         if playing:
             offset += 1
 
+    # Resolve current synced lyric line for hover tooltip box
+    lyric_line = ""
+    lrc_path = os.path.join(music_dir, os.path.splitext(rel_file)[0] + ".lrc")
+    if os.path.exists(lrc_path):
+        try:
+            mtime = os.path.getmtime(lrc_path)
+            if lrc_path != cached_lrc or mtime != cached_mtime:
+                cached_entries = load_lrc(lrc_path)
+                cached_lrc = lrc_path
+                cached_mtime = mtime
+            if cached_entries:
+                elapsed = float(info.get("elapsed", 0.0))
+                l_idx = bisect.bisect_right([t for t, _ in cached_entries], elapsed) - 1
+                if l_idx < 0 or not cached_entries[l_idx][1]:
+                    lyric_line = "♪"
+                else:
+                    lyric_line = cached_entries[l_idx][1]
+        except Exception:
+            pass
+
+    tooltip = f"{out}\n\n{lyric_line}" if lyric_line else out
     cls = "playing" if playing else "paused"
     icon = "   " if playing else "   "
-    print(json.dumps({"text": icon + display, "tooltip": out, "class": cls}), flush=True)
-    time.sleep(0.28)
+    print(json.dumps({"text": icon + display, "tooltip": tooltip, "class": cls}, ensure_ascii=False), flush=True)
+    time.sleep(0.25)
