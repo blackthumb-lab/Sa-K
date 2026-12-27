@@ -69,8 +69,9 @@
             "3":          SwitchToTab("Artists"),
             "4":          SwitchToTab("Album Artists"),
             "5":          SwitchToTab("Albums"),
-            "6":          SwitchToTab("Playlists"),
-            "7":          SwitchToTab("Search"),
+            "6":          SwitchToTab("Genres"),
+            "7":          SwitchToTab("Playlists"),
+            "8":          SwitchToTab("Search"),
             "u":          Update,
             "U":          Rescan,
             "R":          AddRandom,
@@ -272,6 +273,16 @@
                 size: "100%",
                 direction: Vertical,
                 panes: [(pane: Pane(Albums), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Genres",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Genres), size: "100%", borders: "ALL", border_symbols: Rounded)],
             )
         ),
         (
