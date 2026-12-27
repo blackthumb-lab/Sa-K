@@ -2,7 +2,7 @@
     "custom/mpd": {
         "exec": "/home/xander/.local/bin/mpd-marquee",
         "return-type": "json",
-        "on-click": "mpc toggle",
+        "on-click": "/home/xander/.local/bin/media-eq-toggle",
         "on-scroll-left": "mpc prev",
         "on-scroll-right": "mpc next"
     },
@@ -136,7 +136,6 @@
         "on-click": "/home/xander/.local/bin/rofi-record"
     },
     "pulseaudio": {
-        "on-click-right": "/home/xander/.local/bin/media-eq-toggle",
         "format": "{icon} {volume}%",
         "format-bluetooth": " {volume}%",
         "format-muted": "",
