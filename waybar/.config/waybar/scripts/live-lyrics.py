@@ -1,46 +1,31 @@
 #!/usr/bin/env python3
-import bisect, json, os, pickle, re, subprocess
+import bisect, json, os, re, socket, sys, time
 
-if os.path.exists("/tmp/hypr-gamemode.on"):
-    print('{"text":"","class":"hidden"}')
-    raise SystemExit(0)
+OFFSET = 0.0  # Increase (+0.2) if lyrics feel late; decrease (-0.2) if early
 
-def get_json(cmd):
+def mpd_query():
     try:
-        return json.loads(subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL))
+        s = socket.create_connection(("127.0.0.1", 6600), timeout=0.5)
+        f = s.makefile("r", encoding="utf-8", errors="ignore")
+        f.readline()  # OK MPD banner
+        s.sendall(b"command_list_begin\nstatus\ncurrentsong\ncommand_list_end\n")
+        info = {}
+        for line in f:
+            line = line.rstrip("\n")
+            if line == "OK":
+                break
+            if ": " in line:
+                k, v = line.split(": ", 1)
+                info[k] = v
+        s.close()
+        return info
     except Exception:
         return None
 
-status = get_json(["rmpc", "status"])
-if not status or status.get("state") != "Play":
-    print('{"text":"","class":"hidden"}')
-    raise SystemExit(0)
-
-song = get_json(["rmpc", "song"])
-song_file = song.get("file") if song else None
-if not song_file:
-    print('{"text":"","class":"hidden"}')
-    raise SystemExit(0)
-
-lrc_path = os.path.join(os.path.expanduser("~/Music"), os.path.splitext(song_file)[0] + ".lrc")
-if not os.path.exists(lrc_path):
-    print('{"text":"","class":"hidden"}')
-    raise SystemExit(0)
-
-cache_file = "/dev/shm/waybar-lyrics-cache.pkl"
-entries = None
-try:
-    if os.path.exists(cache_file):
-        cached_path, cached_mtime, cached_entries = pickle.load(open(cache_file, "rb"))
-        if cached_path == lrc_path and cached_mtime == os.path.getmtime(lrc_path):
-            entries = cached_entries
-except Exception:
-    pass
-
-if entries is None:
+def load_lrc(path):
     entries = []
     tag_re = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\]")
-    with open(lrc_path, encoding="utf-8", errors="ignore") as f:
+    with open(path, encoding="utf-8", errors="ignore") as f:
         for line in f:
             matches = list(tag_re.finditer(line))
             if not matches:
@@ -49,21 +34,62 @@ if entries is None:
             for m in matches:
                 entries.append((int(m.group(1)) * 60 + float(m.group(2)), lyric))
     entries.sort(key=lambda x: x[0])
+    return entries
+
+last_out = None
+cached_lrc = None
+cached_mtime = 0
+cached_entries = []
+music_dir = os.path.expanduser("~/Music")
+
+def emit(obj):
+    global last_out
+    out = json.dumps(obj, ensure_ascii=False)
+    if out != last_out:
+        print(out, flush=True)
+        last_out = out
+
+while True:
+    if os.path.exists("/tmp/hypr-gamemode.on"):
+        emit({"text": "", "class": "hidden"})
+        time.sleep(0.5)
+        continue
+
+    info = mpd_query()
+    if not info or info.get("state") != "play" or "file" not in info:
+        emit({"text": "", "class": "hidden"})
+        time.sleep(0.3)
+        continue
+
+    lrc_path = os.path.join(music_dir, os.path.splitext(info["file"])[0] + ".lrc")
+    if not os.path.exists(lrc_path):
+        emit({"text": "", "class": "hidden"})
+        time.sleep(0.4)
+        continue
+
     try:
-        pickle.dump((lrc_path, os.path.getmtime(lrc_path), entries), open(cache_file, "wb"))
+        mtime = os.path.getmtime(lrc_path)
+        if lrc_path != cached_lrc or mtime != cached_mtime:
+            cached_entries = load_lrc(lrc_path)
+            cached_lrc = lrc_path
+            cached_mtime = mtime
     except Exception:
-        pass
+        emit({"text": "", "class": "hidden"})
+        time.sleep(0.4)
+        continue
 
-if not entries:
-    print('{"text":"","class":"hidden"}')
-    raise SystemExit(0)
+    if not cached_entries:
+        emit({"text": "", "class": "hidden"})
+        time.sleep(0.4)
+        continue
 
-elapsed_obj = status.get("elapsed", {})
-elapsed = elapsed_obj.get("secs", 0) + elapsed_obj.get("nanos", 0) / 1e9
-idx = bisect.bisect_right([t for t, _ in entries], elapsed + 0.35) - 1
+    elapsed = float(info.get("elapsed", 0.0)) + OFFSET
+    idx = bisect.bisect_right([t for t, _ in cached_entries], elapsed) - 1
 
-if idx < 0 or not entries[idx][1]:
-    print('{"text":"♪","class":"instrumental"}')
-else:
-    text = entries[idx][1]
-    print(json.dumps({"text": text, "tooltip": text, "class": "active"}, ensure_ascii=False))
+    if idx < 0 or not cached_entries[idx][1]:
+        emit({"text": "♪", "class": "instrumental"})
+    else:
+        text = cached_entries[idx][1]
+        emit({"text": text, "tooltip": text, "class": "active"})
+
+    time.sleep(0.15)

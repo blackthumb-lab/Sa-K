@@ -5,12 +5,12 @@
     "passthrough": true,
     "margin-top": 38,
     "margin-left": 125,
-    "modules-left": ["custom/desktop-lyrics"],
-
+    "modules-left": [
+        "custom/desktop-lyrics"
+    ],
     "custom/desktop-lyrics": {
         "exec": "/home/xander/.config/waybar/scripts/live-lyrics.py",
         "return-type": "json",
-        "interval": 1,
         "max-length": 80
     }
 }
