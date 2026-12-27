@@ -40,6 +40,8 @@ hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd(bin .. "color-picker"))
 
 -- Music Cockpit (rmpc + CRT Oscilloscope + Synced Lyrics)
 hl.bind(mainMod .. " + ALT + M", hl.dsp.exec_cmd(bin .. "music-cockpit"))
+hl.bind(mainMod .. " + Left",  hl.dsp.exec_cmd("mpc prev"))
+hl.bind(mainMod .. " + Right", hl.dsp.exec_cmd("mpc next"))
 
 
 -- Hyprtasking Directional Navigation & Window Moving

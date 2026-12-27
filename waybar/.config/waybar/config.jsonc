@@ -3,8 +3,8 @@
         "exec": "/home/xander/.local/bin/mpd-marquee",
         "return-type": "json",
         "on-click": "mpc toggle",
-        "on-scroll-up": "mpc next",
-        "on-scroll-down": "mpc prev"
+        "on-scroll-left": "mpc prev",
+        "on-scroll-right": "mpc next"
     },
     "custom/canvas": {
         "exec": "python3 /home/xander/.local/bin/infinite-v2/canvas_bar.py",
