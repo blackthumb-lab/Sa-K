@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+import json, os, re, socket, subprocess, sys
+
+STATE_FILE = os.path.expanduser("~/.cache/terminal-eq-state.json")
+COLORS_CSS = os.path.expanduser("~/.config/waybar/colors.css")
+MUSIC_DIR = os.path.expanduser("~/Music")
+COVER_TMP = "/tmp/media-eq-cover.jpg"
+
+PRESETS = {
+    "Flat":    list((0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
+    "Bass":    list((6, 5, 4, 2, 0, 0, 0, 0, 0, 0)),
+    "Treble":  list((0, 0, 0, 0, 0, 1, 2, 4, 5, 6)),
+    "Vocal":   list((-2, -1, 0, 2, 4, 4, 3, 1, 0, -1)),
+    "Pop":     list((-1, 2, 4, 4, 2, 0, -1, 1, 2, 3)),
+    "Rock":    list((5, 4, 2, -1, -2, -1, 2, 3, 4, 5)),
+    "Jazz":    list((3, 2, 1, 2, -1, -1, 0, 1, 2, 3)),
+    "Classic": list((4, 3, 2, 1, -1, -1, 0, 2, 3, 4)),
+}
+
+def get_colors():
+    c1, c2 = "#89b4fa", "#f38ba8"
+    if os.path.exists(COLORS_CSS):
+        txt = open(COLORS_CSS, encoding="utf-8").read()
+        m1 = re.search(r'@define-color\s+accent1\s+(#[0-9a-fA-F]{6})', txt)
+        m2 = re.search(r'@define-color\s+accent2\s+(#[0-9a-fA-F]{6})', txt)
+        if m1: c1 = m1.group(1)
+        if m2: c2 = m2.group(1)
+    return c1, c2
+
+def load_state():
+    if os.path.exists(STATE_FILE):
+        try:
+            st = json.load(open(STATE_FILE, encoding="utf-8"))
+            if isinstance(st.get("gains"), list) and len(st["gains"]) == 10:
+                return st
+        except Exception:
+            pass
+    return {"preset": "Flat", "gains": [0]*10}
+
+def get_eq_node_id():
+    try:
+        out = subprocess.check_output(["pw-cli", "ls", "Node"], text=True, stderr=subprocess.DEVNULL)
+        cur_id = None
+        for line in out.splitlines():
+            m = re.match(r'\s*id\s+(\d+),', line)
+            if m: cur_id = m.group(1)
+            if 'node.name = "effect_input.terminal_eq"' in line and cur_id:
+                return cur_id
+    except Exception:
+        pass
+    return None
+
+def apply_gains(gains):
+    nid = get_eq_node_id()
+    if not nid: return
+    parts = [f'"eq_band_{i+1}:Gain" {float(g):.1f}' for i, g in enumerate(gains)]
+    subprocess.run(["pw-cli", "set-param", nid, "Props", "{ params = [ " + " ".join(parts) + " ] }"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def get_sink_name():
+    try:
+        out = subprocess.check_output(["wpctl", "status"], text=True, stderr=subprocess.DEVNULL)
+        for line in out.splitlines():
+            m = re.search(r'\d+\.\s+(.+?)\s+\[vol:', line)
+            if m and "Terminal 10-Band EQ" not in m.group(1):
+                return m.group(1).strip()
+    except Exception:
+        pass
+    return "PipeWire Default Sink"
+
+def mpd_info():
+    res = {"title": "No Track Playing", "artist": "MPD Stopped", "state": "stop", "elapsed": 0.0, "duration": 0.0, "cover": ""}
+    try:
+        s = socket.create_connection(("127.0.0.1", 6600), timeout=0.4)
+        f = s.makefile("r", encoding="utf-8", errors="ignore")
+        f.readline()
+        s.sendall(b"command_list_begin\nstatus\ncurrentsong\ncommand_list_end\n")
+        info = {}
+        for line in f:
+            line = line.rstrip("\n")
+            if line == "OK": break
+            if ": " in line:
+                k, v = line.split(": ", 1)
+                info[k] = v
+        s.close()
+        res["state"] = info.get("state", "stop")
+        res["elapsed"] = float(info.get("elapsed", 0.0))
+        res["duration"] = float(info.get("duration", 0.0))
+        rel = info.get("file", "")
+        res["title"] = info.get("Title") or (os.path.splitext(os.path.basename(rel))[0] if rel else "No Track Playing")
+        res["artist"] = info.get("Artist") or "Local Library"
+        if rel:
+            full = os.path.join(MUSIC_DIR, rel)
+            if os.path.exists(full):
+                subprocess.run(["ffmpeg", "-y", "-nostdin", "-i", full, "-an", "-vcodec", "copy", COVER_TMP],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if os.path.exists(COVER_TMP) and os.path.getsize(COVER_TMP) > 0:
+                    res["cover"] = COVER_TMP
+    except Exception:
+        pass
+    return res
+
+cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+st = load_state()
+
+if cmd == "set-band":
+    idx = int(sys.argv[2])
+    st["gains"][idx] = round(max(-12.0, min(12.0, float(sys.argv[3]))), 1)
+    st["preset"] = "Custom"
+    json.dump(st, open(STATE_FILE, "w", encoding="utf-8"))
+    apply_gains(st["gains"])
+elif cmd == "preset":
+    name = sys.argv[2]
+    if name in PRESETS:
+        st["preset"] = name
+        st["gains"] = list(PRESETS[name])
+        json.dump(st, open(STATE_FILE, "w", encoding="utf-8"))
+        apply_gains(st["gains"])
+elif cmd == "restore":
+    apply_gains(st["gains"])
+elif cmd == "status":
+    c1, c2 = get_colors()
+    out = mpd_info()
+    out.update({"accent1": c1, "accent2": c2, "sink": get_sink_name(), "preset": st["preset"], "gains": st["gains"]})
+    print(json.dumps(out))

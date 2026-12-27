@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+if pgrep -f 'quickshell.*media-eq' >/dev/null 2>&1; then
+    pkill -f 'quickshell.*media-eq' 2>/dev/null || true
+else
+    /home/xander/.local/bin/media-eq-ctl restore >/dev/null 2>&1 &
+    setsid -f quickshell -p ~/.config/quickshell/media-eq >/dev/null 2>&1
+fi

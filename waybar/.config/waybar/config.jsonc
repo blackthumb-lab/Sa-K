@@ -136,6 +136,7 @@
         "on-click": "/home/xander/.local/bin/rofi-record"
     },
     "pulseaudio": {
+        "on-click-right": "/home/xander/.local/bin/media-eq-toggle",
         "format": "{icon} {volume}%",
         "format-bluetooth": " {volume}%",
         "format-muted": "",
