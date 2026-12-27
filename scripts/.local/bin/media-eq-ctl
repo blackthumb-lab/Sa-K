@@ -90,12 +90,20 @@ def mpd_info():
         res["title"] = info.get("Title") or (os.path.splitext(os.path.basename(rel))[0] if rel else "No Track Playing")
         res["artist"] = info.get("Artist") or "Local Library"
         if rel:
-            full = os.path.join(MUSIC_DIR, rel)
-            if os.path.exists(full):
-                subprocess.run(["ffmpeg", "-y", "-nostdin", "-i", full, "-an", "-vcodec", "copy", COVER_TMP],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                if os.path.exists(COVER_TMP) and os.path.getsize(COVER_TMP) > 0:
-                    res["cover"] = COVER_TMP
+            import hashlib
+            h = hashlib.md5(rel.encode("utf-8", errors="ignore")).hexdigest()[:10]
+            tag_file = "/tmp/media-eq-cover.tag"
+            last_h = open(tag_file).read().strip() if os.path.exists(tag_file) else ""
+            if h != last_h:
+                if os.path.exists(COVER_TMP):
+                    os.remove(COVER_TMP)
+                full = os.path.join(MUSIC_DIR, rel)
+                if os.path.exists(full):
+                    subprocess.run(["ffmpeg", "-y", "-nostdin", "-i", full, "-an", "-vcodec", "copy", COVER_TMP],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                open(tag_file, "w").write(h)
+            if os.path.exists(COVER_TMP) and os.path.getsize(COVER_TMP) > 0:
+                res["cover"] = f"{COVER_TMP}?v={h}"
     except Exception:
         pass
     return res

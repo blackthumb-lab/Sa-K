@@ -75,3 +75,11 @@ hl.window_rule({
     pin    = true,
     center = true,
 })
+
+-- Frosted glass blur for Quickshell media + equalizer popup
+hl.layer_rule({
+    name         = "quickshell-blur",
+    match        = { namespace = "^quickshell$" },
+    blur         = true,
+    ignore_alpha = 0,
+})
