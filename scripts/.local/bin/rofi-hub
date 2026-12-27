@@ -34,7 +34,8 @@ menu_audio() {
             "    Music Cockpit Layout (music-cockpit)" \
             "    Terminal Lyrics (sptlrx)" \
             "    Download Music (spotdl)" \
-            "    Fetch Missing Lyrics (fetch-lyrics)")
+            "    Fetch Missing Lyrics (fetch-lyrics)" \
+            "    Shift Lyrics Timing (lrc-shift)")
         [ -z "$CHOICE" ] || [[ "$CHOICE" == *"Back to Hub"* ]] && return
 
         case "$CHOICE" in
@@ -45,6 +46,8 @@ menu_audio() {
             *"(rmpc)"*)          run_term "rmpc"; exit 0 ;;
             *"(music-cockpit)"*) run_bg "~/.local/bin/music-cockpit"; exit 0 ;;
             *"(sptlrx)"*)        run_term "sptlrx"; exit 0 ;;
+            *"(fetch-lyrics)"*)  run_term "~/.local/bin/fetch-lyrics; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(lrc-shift)"*)     delta=$(rofi -dmenu -theme ~/.config/rofi/wallpaper.rasi -p "Shift seconds (e.g. -4.5 or +2.0): "); [ -n "$delta" ] && out=$(~/.local/bin/lrc-shift "$delta" 2>&1) && notify-send -u low "Lyrics Timing" "$out"; exit 0 ;;
             *"(spotdl)"*)        run_term "read -p 'Song/URL for spotdl: ' q && spotdl \"\$q\"; echo; read -p 'Press Enter to close...'"; exit 0 ;;
             *"(fetch-lyrics)"*)  run_term "~/.local/bin/fetch-lyrics; echo; read -p 'Press Enter to close...'"; exit 0 ;;
         esac
