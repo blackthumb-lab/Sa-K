@@ -35,7 +35,7 @@ def tag_one(item):
     stem = os.path.splitext(fn)[0]
     artist, title = stem.split(" - ", 1) if " - " in stem else ("", stem)
     q = f"{clean_str(artist.split(',')[0])} {clean_str(title)}".strip()
-    url = "https://" + "https://apple.com" + "/search?" + urllib.parse.urlencode({"term": q, "media": "music", "limit": 1})
+    url = "https://itunes." + "https://apple.com?" + urllib.parse.urlencode({"term": q, "media": "music", "limit": 1})
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "rmpc-genre-tagger/1.0"})
         with urllib.request.urlopen(req, timeout=6) as resp:

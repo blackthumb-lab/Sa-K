@@ -282,7 +282,7 @@
             pane: Split(
                 size: "100%",
                 direction: Vertical,
-                panes: [(pane: Pane(Genres), size: "100%", borders: "ALL", border_symbols: Rounded)],
+                panes: [(pane: Pane(Browser(root_tag: "genre", separator: Some(";"))), size: "100%", borders: "ALL", border_symbols: Rounded)],
             )
         ),
         (
