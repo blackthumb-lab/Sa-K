@@ -9,8 +9,8 @@ import mutagen
 
 root = os.environ["MUSIC_DIR"]
 exts = {".mp3", ".flac", ".m4a", ".ogg", ".opus", ".wav"}
-get_url = "https://lrclib.net?"
-search_url = "https://lrclib.net?"
+get_url = "https://" + "lrclib.net" + "/api/get?"
+search_url = "https://" + "lrclib.net" + "/api/search?"
 
 def clean_str(s):
     s = re.sub(r'\s*[\(\[][^)\]]*[\)\]]', '', s).strip()
