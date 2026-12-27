@@ -93,11 +93,6 @@ hl.bind(mainMod .. " + CTRL + left",   hl.dsp.exec_cmd("python3 " .. inf .. "res
 hl.bind(mainMod .. " + CTRL + right",  hl.dsp.exec_cmd("python3 " .. inf .. "resize_window.py right"), { repeating = true })
 hl.bind(mainMod .. " + CTRL + up",     hl.dsp.exec_cmd("python3 " .. inf .. "resize_window.py up"),    { repeating = true })
 hl.bind(mainMod .. " + CTRL + down",   hl.dsp.exec_cmd("python3 " .. inf .. "resize_window.py down"),  { repeating = true })
-hl.bind(mainMod .. " + equal",         hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py in"),    { repeating = true })
-hl.bind(mainMod .. " + minus",         hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py out"),   { repeating = true })
-hl.bind(mainMod .. " + 0",             hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py reset"))
-hl.bind(mainMod .. " + CTRL + mouse_up",   hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py in"))
-hl.bind(mainMod .. " + CTRL + mouse_down", hl.dsp.exec_cmd("python3 " .. inf .. "zoom_canvas.py out"))
 
 
 
