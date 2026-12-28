@@ -123,6 +123,8 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Screenshots
 hl.bind("Print",           hl.dsp.exec_cmd(bin .. "rofi-screenshot"))
+hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd(bin .. "rofi-screenshot"))
+hl.bind(mainMod .. " + O",     hl.dsp.exec_cmd("bash -c 'FILE=~/Pictures/Screenshots/screenshot_$(date +%Y-%m-%d_%H-%M-%S).png; mkdir -p ~/Pictures/Screenshots && grim -g \"$(slurp)\" \"$FILE\" && wl-copy < \"$FILE\" && notify-send -u low -i \"$FILE\" \"Screenshot Saved\" \"Copied to clipboard\"'"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(bin .. "rofi-record"))
 
 -- Direct One-Press Hardware & Media Keys
