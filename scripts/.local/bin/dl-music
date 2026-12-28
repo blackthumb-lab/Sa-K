@@ -23,14 +23,14 @@ for RAW in "$@"; do
 
     echo ">> Downloading: $INPUT"
     if [[ "$INPUT" == *"spotify.com"* ]]; then
-        /home/xander/.local/bin/spotdl "$INPUT"
+        /home/xander/.local/bin/spotdl --yt-dlp-args "--cookies-from-browser firefox" "$INPUT"
     elif [[ "$INPUT" == http* ]]; then
-        yt-dlp --no-playlist -x --audio-format mp3 --audio-quality 0 \
+        yt-dlp --cookies-from-browser firefox --no-playlist -x --audio-format mp3 --audio-quality 0 \
             --embed-thumbnail --add-metadata \
             --parse-metadata "title:%(artist)s - %(title)s" \
             -o "%(artist,uploader)s - %(title)s.%(ext)s" "$INPUT"
     else
-        /home/xander/.local/bin/spotdl "$INPUT"
+        /home/xander/.local/bin/spotdl --yt-dlp-args "--cookies-from-browser firefox" "$INPUT"
     fi
 done
 
