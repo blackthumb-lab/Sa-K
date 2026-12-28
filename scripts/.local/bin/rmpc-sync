@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+exec 8>/tmp/rmpc-sync.lock
+flock -n 8 || exit 0
 
 LAST_WALL=""
 
@@ -703,8 +705,12 @@ if os.path.isfile(cb_conf):
     if start != -1 and end != -1:
         new_pal = f"palette = [\n    {n1},\n    {n2},\n    {n1},\n    {n2},\n]\n"
         cb_txt = cb_txt[:start] + new_pal + cb_txt[end:]
-    with open(cb_conf, "w", encoding="utf-8") as f:
-        f.write(cb_txt)
+    if cb_txt.strip():
+        import tempfile
+        fd, tmp_cb = tempfile.mkstemp(dir=os.path.dirname(cb_conf))
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(cb_txt)
+        os.replace(tmp_cb, cb_conf)
 
 PY
     touch ~/.config/rmpc/config.ron
@@ -712,7 +718,7 @@ PY
     pkill -USR2 waybar 2>/dev/null
     dunstctl reload 2>/dev/null
     xrdb -merge ~/.Xresources >/dev/null 2>&1; xsetroot -cursor_name left_ptr >/dev/null 2>&1
-    hyprctl setcursor breeze_cursors 24 >/dev/null 2>hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&11; hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&11
+    hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&1
 }
 
 sync_now() {
