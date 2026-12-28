@@ -173,7 +173,6 @@ else
     COLOR_SRC="$DISPLAY_IMG"
     pkill -x mpvpaper 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
-    update_hyprlax_path "$DISPLAY_IMG"
     pkill -x hyprlax 2>/dev/null || true
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
 fi
