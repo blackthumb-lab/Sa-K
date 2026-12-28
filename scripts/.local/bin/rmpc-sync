@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-exec 8>/tmp/rmpc-sync.lock
-flock -w 3 8 || exit 0
 
 LAST_WALL=""
 

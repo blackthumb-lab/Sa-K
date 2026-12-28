@@ -1,29 +1,29 @@
 [mgr]
-cwd = { fg = "#E08E7A", bold = true }
-hovered = { fg = "#0d0d0d", bg = "#E08E7A", bold = true }
+cwd = { fg = "#E0C11B", bold = true }
+hovered = { fg = "#0d0d0d", bg = "#E0C11B", bold = true }
 preview_hovered = { underline = true }
-find_keyword = { fg = "#C86E5D", bold = true, italic = true }
-find_position = { fg = "#E08E7A", bg = "reset", bold = true }
-marker_copied = { fg = "#C86E5D", bg = "#C86E5D" }
+find_keyword = { fg = "#1596AD", bold = true, italic = true }
+find_position = { fg = "#E0C11B", bg = "reset", bold = true }
+marker_copied = { fg = "#1596AD", bg = "#1596AD" }
 marker_cut = { fg = "#ff3858", bg = "#ff3858" }
-marker_marked = { fg = "#E08E7A", bg = "#E08E7A" }
-marker_selected = { fg = "#E08E7A", bg = "#E08E7A" }
-tab_active = { fg = "#0d0d0d", bg = "#E08E7A", bold = true }
+marker_marked = { fg = "#E0C11B", bg = "#E0C11B" }
+marker_selected = { fg = "#E0C11B", bg = "#E0C11B" }
+tab_active = { fg = "#0d0d0d", bg = "#E0C11B", bold = true }
 tab_inactive = { fg = "#cdd6f4", bg = "#181825" }
 border_symbol = "│"
-border_style = { fg = "#E08E7A" }
+border_style = { fg = "#E0C11B" }
 
 [status]
 separator_open = ""
 separator_close = ""
-mode_normal = { fg = "#0d0d0d", bg = "#E08E7A", bold = true }
-mode_select = { fg = "#0d0d0d", bg = "#C86E5D", bold = true }
+mode_normal = { fg = "#0d0d0d", bg = "#E0C11B", bold = true }
+mode_select = { fg = "#0d0d0d", bg = "#1596AD", bold = true }
 mode_unset = { fg = "#0d0d0d", bg = "#ff3858", bold = true }
 
 [filetype]
 rules = [
-    { mime = "image/*", fg = "#C86E5D" },
-    { mime = "video/*", fg = "#E08E7A" },
-    { mime = "audio/*", fg = "#C86E5D" },
-    { url = "*/", fg = "#E08E7A", bold = true },
+    { mime = "image/*", fg = "#1596AD" },
+    { mime = "video/*", fg = "#E0C11B" },
+    { mime = "audio/*", fg = "#1596AD" },
+    { url = "*/", fg = "#E0C11B", bold = true },
 ]
