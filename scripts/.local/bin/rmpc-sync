@@ -743,9 +743,9 @@ sync_now() {
     CURR_WALL="${CURR_WALL/#\~/$HOME}"
     if [ -n "$CURR_WALL" ] && [ "$CURR_WALL" != "$LAST_WALL" ] && [ -f "$CURR_WALL" ]; then
         update_themes "$CURR_WALL"
-        /home/xander/.local/bin/btop-theme-sync
-        /home/xander/.local/bin/tui-theme-sync
-        /home/xander/.local/bin/cava-bg-reset
+        /home/xander/.local/bin/btop-theme-sync >/dev/null 2>&1 &
+        /home/xander/.local/bin/tui-theme-sync >/dev/null 2>&1 &
+        /home/xander/.local/bin/cava-bg-reset >/dev/null 2>&1 &
         LAST_WALL="$CURR_WALL"
     fi
 }

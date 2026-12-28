@@ -183,12 +183,16 @@ SYNC_IMG="${DISPLAY_IMG:-$TARGET_IMAGE}"
 update_hyprlax_path "$SYNC_IMG"
 pkill -f '[r]mpc-sync' 2>/dev/null || true
 
-if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
-    matugen image "$COLOR_SRC" >/dev/null 2>&1
-    cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
+if [ -f "$CACHED_KITTY" ]; then
+    cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
+    pkill -SIGUSR1 kitty 2>/dev/null || true
+elif command -v matugen >/dev/null 2>&1; then
+    (
+        matugen image "$COLOR_SRC" >/dev/null 2>&1
+        cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
+        pkill -SIGUSR1 kitty 2>/dev/null || true
+    ) &
 fi
-[ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
-pkill -SIGUSR1 kitty 2>/dev/null || true
 
 (
     sleep 0.35
