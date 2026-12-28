@@ -48,7 +48,7 @@ window#waybar {
 #clock,
 #clock.right,
 #workspaces,
-#custom-canvas {
+#custom-cava {
     background-color: alpha(mix(#0d0d0d, @accent2, 0.06), 0.94);
     color: @accent1;
     border: 1px solid @accent2;
@@ -90,7 +90,7 @@ window#waybar {
 
 /* #3: Active Music & Canvas Sign Pulse */
 #custom-mpd.playing,
-#custom-canvas {
+#custom-cava {
     animation: active-sign 3s ease-in-out infinite;
 }
 
@@ -106,7 +106,7 @@ window#waybar {
 #custom-layout:hover,
 #clock:hover,
 #clock.right:hover,
-#custom-canvas:hover {
+#custom-cava:hover {
     background-color: @accent1;
     color: #0d0d0d;
     border-color: #ffffff;

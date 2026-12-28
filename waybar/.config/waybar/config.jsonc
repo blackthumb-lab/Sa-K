@@ -6,11 +6,11 @@
         "on-scroll-left": "mpc prev",
         "on-scroll-right": "mpc next"
     },
-    "custom/canvas": {
-        "exec": "python3 /home/xander/.local/bin/infinite-v2/canvas_bar.py",
+    "custom/cava": {
+        "exec": "/home/xander/.local/bin/waybar-cava",
         "return-type": "json",
-        "interval": 1,
-        "on-click-right": "python3 /home/xander/.local/bin/infinite-v2/floating_tile_toggle.py",
+        "on-click": "kitty --class cava-term -e cava",
+        "on-click-right": "/home/xander/.local/bin/cava-bg-reset"
     },
     "layer": "top",
     "width": 1920,
@@ -24,7 +24,7 @@
     "modules-center": [
         "clock",
         "hyprland/workspaces",
-        "custom/canvas",
+        "custom/cava",
         "clock#right"
     ],
     "modules-right": [

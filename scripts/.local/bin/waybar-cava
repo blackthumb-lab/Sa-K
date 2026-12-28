@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+CFG="/tmp/waybar-cava.conf"
+cat << 'CONF' > "$CFG"
+[general]
+bars = 8
+framerate = 24
+autosens = 1
+
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 7
+CONF
+
+cava -p "$CFG" 2>/dev/null | python3 -u -c '
+import json, sys
+bars = "▁▂▃▄▅▆▇█"
+for line in sys.stdin:
+    vals = [int(x) for x in line.strip().rstrip(";").split(";") if x.isdigit()]
+    if vals:
+        out = "".join(bars[min(7, max(0, v))] for v in vals)
+        print(json.dumps({"text": f" {out} ", "tooltip": "Live Audio Visualizer\nLeft-Click: Open Cava | Right-Click: Reset Wallpaper Cava"}), flush=True)
+'

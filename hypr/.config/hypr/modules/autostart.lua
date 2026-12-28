@@ -4,7 +4,7 @@
 
 hl.on("hyprland.start", function()
     -- 1. Export Wayland & Qt environment to systemd/D-Bus first
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME=qt6ct QT_STYLE_OVERRIDE=kvantum GTK_THEME=Adwaita:dark")
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME=qt6ct QT_STYLE_OVERRIDE=kvantum GTK_THEME=Adwaita:dark")
 
     -- 2. Core UI, Wallpaper & Color Sync (sequential so colors sync after wallpaper loads)
     hl.exec_cmd("bash -c '/home/xander/.local/bin/wallpaper-restore && /home/xander/.local/bin/rmpc-sync'")
@@ -18,7 +18,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("pgrep -x hypridle >/dev/null || hypridle")
     hl.exec_cmd("pgrep -x hyprsunset >/dev/null || hyprsunset")
     hl.exec_cmd("pgrep -f '/usr/bin/[p]ypr' >/dev/null || pypr")
-    hl.exec_cmd("pgrep -f '[i]nfinite-desktop-daemon' >/dev/null || /home/xander/.local/bin/infinite-desktop-daemon")
 
     -- 4. Clipboard History (Capped at 25 items)
     hl.exec_cmd("pgrep -f 'wl-paste --type text' >/dev/null || wl-paste --type text --watch cliphist -max-items 25 store")
