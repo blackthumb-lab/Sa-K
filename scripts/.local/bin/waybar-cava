@@ -2,7 +2,7 @@
 CFG="/tmp/waybar-cava.conf"
 cat << 'CONF' > "$CFG"
 [general]
-bars = 8
+bars = 24
 framerate = 24
 autosens = 1
 

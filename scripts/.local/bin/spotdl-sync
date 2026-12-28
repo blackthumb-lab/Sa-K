@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 mkdir -p ~/Music
 cd ~/Music || exit 1
-/usr/bin/spotdl "$@"
+/home/xander/.local/bin/spotdl "$@"
 echo ""
 echo ">> Auto-tagging genres, fetching synced lyrics & updating MPD..."
 ~/.local/bin/tag-genres
