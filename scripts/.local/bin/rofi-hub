@@ -50,7 +50,7 @@ menu_audio() {
             *"(fetch-lyrics)"*)  run_term "~/.local/bin/fetch-lyrics; echo; read -p 'Press Enter to close...'"; exit 0 ;;
             *"(tag-genres)"*)    run_term "~/.local/bin/tag-genres; echo; read -p 'Press Enter to close...'"; exit 0 ;;
             *"(lrc-shift)"*)     delta=$(rofi -dmenu -theme ~/.config/rofi/wallpaper.rasi -p "Shift seconds (e.g. -4.5 or +2.0): "); [ -n "$delta" ] && out=$(~/.local/bin/lrc-shift "$delta" 2>&1) && notify-send -u low "Lyrics Timing" "$out"; exit 0 ;;
-            *"(spotdl)"*)        run_term "read -p 'Song/URL for spotdl: ' q && spotdl \"\$q\"; echo; read -p 'Press Enter to close...'"; exit 0 ;;
+            *"(spotdl)"*)        run_term "read -p 'Song/URL to download: ' q && /home/xander/.local/bin/dl-music \"\$q\"; echo; read -p 'Press Enter to close...'"; exit 0 ;;
             *"(fetch-lyrics)"*)  run_term "~/.local/bin/fetch-lyrics; echo; read -p 'Press Enter to close...'"; exit 0 ;;
         esac
     done
