@@ -9,6 +9,11 @@ update_themes() {
 import os, re, subprocess
 
 wall = os.path.expanduser(os.environ.get("WALL", ""))
+orig_file = os.path.expanduser("~/.cache/last-original-wall")
+if os.path.isfile(orig_file):
+    cand = open(orig_file, encoding="utf-8").read().strip()
+    if os.path.isfile(cand) and not cand.lower().endswith((".mp4", ".webm", ".gif")):
+        wall = cand
 if not os.path.isfile(wall):
     exit(0)
 
@@ -32,11 +37,12 @@ for line in hist.splitlines():
         hue, sat, val = colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)
         if 48 <= lum <= 235 and sat >= 0.35:
             # Lift dark colors and soften harsh pure-channel saturation slightly for crisp readability
-            val = min(max(val, 0.62), 0.80)
-            sat_adj = min(sat, 0.85)
+            val = min(max(val, 0.68), 0.88)
+            sat_adj = min(sat, 0.88)
             nr, ng, nb = [int(round(x * 255)) for x in colorsys.hsv_to_rgb(hue, sat_adj, val)]
             hex_out = f"#{nr:02X}{ng:02X}{nb:02X}"
-            score = int(m_cnt.group(1)) * (sat ** 1.6)
+            olive_pen = 0.45 if (0.13 <= hue <= 0.23) else 1.0
+            score = int(m_cnt.group(1)) * (sat ** 1.8) * olive_pen
             pairs.append((score, hex_out))
 
 if not pairs:

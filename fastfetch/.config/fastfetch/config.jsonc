@@ -4,7 +4,7 @@
     "type": "file",
     "source": "~/.config/fastfetch/logo.txt",
     "color": {
-      "1": "#CC8456"
+      "1": "#E0DD1B"
     },
     "padding": {
       "top": 1,
@@ -14,8 +14,8 @@
   },
   "display": {
     "color": {
-      "keys": "#CC8456",
-      "title": "#CC8B3F"
+      "keys": "#E0DD1B",
+      "title": "#639AB5"
     }
   },
   "modules": [

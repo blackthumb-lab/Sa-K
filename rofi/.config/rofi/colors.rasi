@@ -1,6 +1,6 @@
 * {
-    accent1: #CC8456;
-    accent2: #CC8B3F;
+    accent1: #E0DD1B;
+    accent2: #639AB5;
     bg: rgba(13, 13, 13, 0.85);
     fg: #eaeaea;
 }
