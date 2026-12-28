@@ -208,8 +208,12 @@ if os.path.isfile(dunstrc):
     d_txt = open(dunstrc).read()
     d_txt = re.sub(r'(frame_color\s*=\s*")#[0-9a-fA-F]{6}(")', rf'\g<1>{c1}\g<2>', d_txt, count=1)
     d_txt = re.sub(r'(highlight\s*=\s*")#[0-9a-fA-F]{6}(")', rf'\g<1>{c1}\g<2>', d_txt)
-    with open(dunstrc, "w") as f:
-        f.write(d_txt)
+    if d_txt.strip():
+        import tempfile
+        fd, tmp_d = tempfile.mkstemp(dir=os.path.dirname(dunstrc))
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(d_txt)
+        os.replace(tmp_d, dunstrc)
 
 # 6b. Sync KDE color-scheme & breeze-dark folder highlight color
 def hex_to_rgb_csv(h):
