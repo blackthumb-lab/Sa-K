@@ -171,24 +171,13 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
     timeout 2 awww img "$TARGET_IMAGE" --transition-type grow --transition-duration 0.6 --transition-fps 60 >/dev/null 2>&1 || true
     update_hyprlax_path "$FRAME0"
 else
-    pkill -x mpvpaper 2>/dev/null || true
-    pkill -x hyprlax 2>/dev/null || true
-    if ! pgrep -x awww-daemon >/dev/null; then
-        nohup awww-daemon >/dev/null 2>&1 & disown
-        for _ in {1..15}; do awww query >/dev/null 2>&1 && break; sleep 0.04; done
-    fi
-    # Start 60fps grow transition immediately on selection (zero CPU blur wait!)
-    FAST_IMG="$FROST_DIR/${SAFE_KEY}.png"
-    [ -f "$FAST_IMG" ] || FAST_IMG="$TARGET_IMAGE"
-    awww img "$FAST_IMG" --transition-type grow --transition-pos center --transition-step 8 --transition-duration 0.7 --transition-fps 60 >/dev/null 2>&1 &
     DISPLAY_IMG=$(auto_frost_if_needed "$TARGET_IMAGE" "$SAFE_KEY")
     COLOR_SRC="$DISPLAY_IMG"
     update_hyprlax_path "$DISPLAY_IMG"
-    [ "$DISPLAY_IMG" != "$FAST_IMG" ] && awww img "$DISPLAY_IMG" --transition-type fade --transition-duration 0.25 --transition-fps 60 >/dev/null 2>&1 &
-    (
-        sleep 0.65
-        nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
-    ) &
+    pkill -x mpvpaper 2>/dev/null || true
+    pkill -x awww-daemon 2>/dev/null || true
+    pkill -x hyprlax 2>/dev/null || true
+    nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
 fi
 
 if [ -f "$CACHED_KITTY" ]; then
