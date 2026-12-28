@@ -15,50 +15,60 @@ if os.path.isfile(orig_file):
 if not os.path.isfile(wall):
     exit(0)
 
-cmd = [
-    "magick", "-define", "jpeg:size=64x64", wall,
-    "-delete", "1--1", "-sample", "32x32!",
-    "-modulate", "100,125,100", "-colors", "16",
-    "-format", "%c", "histogram:info:"
-]
-hist = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+import hashlib
+cache_dir = os.path.expanduser("~/.cache/wall-thumbs")
+os.makedirs(cache_dir, exist_ok=True)
+st = os.stat(wall)
+ckey = hashlib.md5(f"{wall}:{st.st_mtime_ns}".encode()).hexdigest()
+cfile = os.path.join(cache_dir, f"{ckey}.colors")
 
-import colorsys
-pairs = []
-for line in hist.splitlines():
-    m_cnt = re.match(r"\s*(\d+):", line)
-    m_hex = re.search(r"#([0-9A-Fa-f]{6})", line)
-    if m_cnt and m_hex:
-        h = m_hex.group(1)
-        r, g, b = int(h[:2], 16), int(h[2:4], 16), int(h[4:6], 16)
-        lum = 0.299*r + 0.587*g + 0.114*b
-        hue, sat, val = colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)
-        if 48 <= lum <= 235 and sat >= 0.35:
-            # Lift dark colors and soften harsh pure-channel saturation slightly for crisp readability
-            val = min(max(val, 0.68), 0.88)
-            sat_adj = min(sat, 0.88)
-            nr, ng, nb = [int(round(x * 255)) for x in colorsys.hsv_to_rgb(hue, sat_adj, val)]
-            hex_out = f"#{nr:02X}{ng:02X}{nb:02X}"
-            olive_pen = 0.45 if (0.13 <= hue <= 0.23) else 1.0
-            score = int(m_cnt.group(1)) * (sat ** 1.8) * olive_pen
-            pairs.append((score, hex_out))
+if os.path.isfile(cfile):
+    c1, c2 = open(cfile, encoding="utf-8").read().strip().split()
+else:
+    cmd = [
+        "magick", "-define", "jpeg:size=64x64", wall,
+        "-delete", "1--1", "-sample", "32x32!",
+        "-modulate", "100,125,100", "-colors", "16",
+        "-format", "%c", "histogram:info:"
+    ]
+    hist = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
 
-if not pairs:
-    pairs = [(1.0, "#89b4fa"), (0.5, "#cdd6f4")]
+    import colorsys
+    pairs = []
+    for line in hist.splitlines():
+        m_cnt = re.match(r"\s*(\d+):", line)
+        m_hex = re.search(r"#([0-9A-Fa-f]{6})", line)
+        if m_cnt and m_hex:
+            h = m_hex.group(1)
+            r, g, b = int(h[:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+            lum = 0.299*r + 0.587*g + 0.114*b
+            hue, sat, val = colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)
+            if 48 <= lum <= 235 and sat >= 0.35:
+                val = min(max(val, 0.68), 0.88)
+                sat_adj = min(sat, 0.88)
+                nr, ng, nb = [int(round(x * 255)) for x in colorsys.hsv_to_rgb(hue, sat_adj, val)]
+                hex_out = f"#{nr:02X}{ng:02X}{nb:02X}"
+                olive_pen = 0.45 if (0.13 <= hue <= 0.23) else 1.0
+                score = int(m_cnt.group(1)) * (sat ** 1.8) * olive_pen
+                pairs.append((score, hex_out))
 
-pairs.sort(reverse=True)
-_, c1 = pairs[0]
+    if not pairs:
+        pairs = [(1.0, "#89b4fa"), (0.5, "#cdd6f4")]
 
-def hex_hue(hx):
-    hx = hx.lstrip("#")
-    r, g, b = int(hx[:2], 16)/255.0, int(hx[2:4], 16)/255.0, int(hx[4:6], 16)/255.0
-    return colorsys.rgb_to_hsv(r, g, b)[0]
+    pairs.sort(reverse=True)
+    _, c1 = pairs[0]
 
-h1 = hex_hue(c1)
-c2 = next(
-    (col for _, col in pairs[1:] if min(abs(hex_hue(col) - h1), 1.0 - abs(hex_hue(col) - h1)) >= 0.14),
-    pairs[1][1] if len(pairs) > 1 else c1
-)
+    def hex_hue(hx):
+        hx = hx.lstrip("#")
+        r, g, b = int(hx[:2], 16)/255.0, int(hx[2:4], 16)/255.0, int(hx[4:6], 16)/255.0
+        return colorsys.rgb_to_hsv(r, g, b)[0]
+
+    h1 = hex_hue(c1)
+    c2 = next(
+        (col for _, col in pairs[1:] if min(abs(hex_hue(col) - h1), 1.0 - abs(hex_hue(col) - h1)) >= 0.14),
+        pairs[1][1] if len(pairs) > 1 else c1
+    )
+    open(cfile, "w", encoding="utf-8").write(f"{c1} {c2}\n")
 
 # 1. Update rmpc theme
 base_ron = os.path.expanduser("~/.config/rmpc/themes/base.ron")
@@ -723,7 +733,7 @@ if os.path.isfile(cb_conf):
 PY
     touch ~/.config/rmpc/config.ron
     pkill -USR1 kitty 2>/dev/null
-    pkill -x waybar 2>/dev/null; setsid -f waybar >/dev/null 2>&1
+    (pkill -x waybar 2>/dev/null; setsid -f waybar >/dev/null 2>&1) &
     dunstctl reload 2>/dev/null
     xrdb -merge ~/.Xresources >/dev/null 2>&1; xsetroot -cursor_name left_ptr >/dev/null 2>&1
     hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&1
