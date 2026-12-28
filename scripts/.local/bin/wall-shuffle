@@ -10,5 +10,4 @@ PICK=$(find "$WALL_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '
 echo "$PICK" > "$HOME/.cache/last-original-wall"
 pkill -x mpvpaper 2>/dev/null || true
 ~/.local/bin/wallpaper-restore
-/home/xander/.local/bin/rmpc-sync >/dev/null 2>&1 &
 notify-send -r 9102 -u low "Wallpaper Shuffled" "$(basename "$PICK")"
