@@ -3,11 +3,113 @@ exec 9>/tmp/wall-shuffle.lock
 flock -n 9 || exit 0
 
 WALL_DIR="$HOME/Pictures/wallpapers"
-CURR=$(cat "$HOME/.cache/last-original-wall" 2>/dev/null)
-PICK=$(find "$WALL_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.mp4' -o -iname '*.webm' \) ! -path "$CURR" | shuf -n 1)
-[ -z "$PICK" ] && exit 1
+THUMB_DIR="$HOME/.cache/wall-thumbs"
+FROST_DIR="$HOME/.cache/wall-frost"
+mkdir -p "$HOME/.cache" "$THUMB_DIR" "$FROST_DIR"
 
-echo "$PICK" > "$HOME/.cache/last-original-wall"
-pkill -x mpvpaper 2>/dev/null || true
-~/.local/bin/wallpaper-restore
-notify-send -r 9102 -u low "Wallpaper Shuffled" "$(basename "$PICK")"
+CURR=$(cat "$HOME/.cache/last-original-wall" 2>/dev/null)
+TARGET_IMAGE=$(find "$WALL_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.mp4' -o -iname '*.webm' \) ! -path "$CURR" | shuf -n 1)
+[ ! -f "$TARGET_IMAGE" ] && exit 1
+
+CHOICE="${TARGET_IMAGE#$WALL_DIR/}"
+SAFE_KEY="${CHOICE//\//__}"
+echo "$TARGET_IMAGE" > "$HOME/.cache/last-original-wall"
+
+update_hyprlax_path() {
+    python3 -c '
+import json, os, sys, tempfile
+cfg = os.path.expanduser("~/.config/hyprlax/hyprlax.toml")
+img = sys.argv[1]
+lines = open(cfg, encoding="utf-8").readlines()
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(cfg))
+with os.fdopen(fd, "w", encoding="utf-8") as f:
+    for l in lines:
+        if l.startswith("path = "):
+            f.write(f"path = {json.dumps(img)}\n")
+        else:
+            f.write(l)
+os.replace(tmp, cfg)
+' "$1"
+}
+
+auto_frost_if_needed() {
+    local src="$1" name="$2"
+    local out="$FROST_DIR/${name}.png"
+    if [ -f "$out" ] && [ "$out" -nt "$src" ]; then
+        echo "$out"; return
+    fi
+    local needs_frost
+    needs_frost=$(magick "$src" -format "%[fx:(w/h < 1.45 || w/h > 2.15) ? 1 : 0]" info: 2>/dev/null)
+    if [ "$needs_frost" = "1" ]; then
+        magick \
+            \( "$src" -resize 1920x1080^ -gravity center -extent 1920x1080 -blur 0x26 -modulate 82,112,100 \) \
+            \( "$src" -resize 1780x960 -unsharp 0x0.75+0.75+0.008 -bordercolor "#141414" -border 2 \
+               \( +clone -background black -shadow 75x18+0+10 \) +swap -background none -layers merge +repage \) \
+            -gravity center -composite "$out" >/dev/null 2>&1 && { echo "$out"; return; }
+    fi
+    echo "$src"
+}
+
+DISPLAY_IMG=""
+COLOR_SRC="$TARGET_IMAGE"
+CACHED_KITTY="$THUMB_DIR/${SAFE_KEY}_kitty.conf"
+EXT="${TARGET_IMAGE##*.}"
+EXT_LOWER="${EXT,,}"
+
+if [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]]; then
+    FRAME0="$THUMB_DIR/${SAFE_KEY}.png"
+    COLOR_SRC="$THUMB_DIR/${SAFE_KEY}_tiny.png"
+    if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
+        ffmpeg -y -i "$TARGET_IMAGE" -vframes 1 -q:v 2 "$FRAME0" >/dev/null 2>&1
+        ffmpeg -y -i "$FRAME0" -vf "scale=96:54" "$COLOR_SRC" >/dev/null 2>&1 || COLOR_SRC="$FRAME0"
+    fi
+    pkill -x hyprlax 2>/dev/null || true
+    pkill -x awww-daemon 2>/dev/null || true
+    pkill -x mpvpaper 2>/dev/null || true
+    setsid -f mpvpaper -p -l background -o "hwdec=vaapi no-audio loop panscan=1.0" eDP-1 "$TARGET_IMAGE" >/dev/null 2>&1
+elif [[ "$EXT_LOWER" == "gif" ]]; then
+    FRAME0="$THUMB_DIR/${SAFE_KEY}.png"
+    COLOR_SRC="$THUMB_DIR/${SAFE_KEY}_tiny.png"
+    if [ ! -f "$FRAME0" ] || [ ! -f "$COLOR_SRC" ]; then
+        python3 -c '
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1])
+im.seek(0)
+rgb = im.convert("RGB")
+rgb.save(sys.argv[2], "PNG", compress_level=1)
+rgb.resize((96, 54)).save(sys.argv[3], "PNG")
+' "$TARGET_IMAGE" "$FRAME0" "$COLOR_SRC" 2>/dev/null || COLOR_SRC="$TARGET_IMAGE"
+    fi
+    pkill -x hyprlax 2>/dev/null || true
+    pkill -x mpvpaper 2>/dev/null || true
+    if ! pgrep -x awww-daemon >/dev/null; then
+        nohup awww-daemon >/dev/null 2>&1 & disown
+        for _ in {1..15}; do awww query >/dev/null 2>&1 && break; sleep 0.04; done
+    fi
+    timeout 2 awww img "$TARGET_IMAGE" --transition-type grow --transition-duration 0.6 --transition-fps 60 >/dev/null 2>&1 || true
+else
+    DISPLAY_IMG=$(auto_frost_if_needed "$TARGET_IMAGE" "$SAFE_KEY")
+    COLOR_SRC="$DISPLAY_IMG"
+    pkill -x mpvpaper 2>/dev/null || true
+    pkill -x awww-daemon 2>/dev/null || true
+    update_hyprlax_path "$DISPLAY_IMG"
+    pkill -x hyprlax 2>/dev/null || true
+    nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+fi
+
+SYNC_IMG="${DISPLAY_IMG:-$TARGET_IMAGE}"
+[[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]] && [ -f "$FRAME0" ] && SYNC_IMG="$FRAME0"
+update_hyprlax_path "$SYNC_IMG"
+pkill -f '[r]mpc-sync' 2>/dev/null || true
+nohup /home/xander/.local/bin/rmpc-sync >/dev/null 2>&1 & disown
+
+if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
+    matugen image "$COLOR_SRC" >/dev/null 2>&1
+    cp -f ~/.config/kitty/current-theme.conf "$CACHED_KITTY"
+fi
+[ -f "$CACHED_KITTY" ] && cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
+pkill -SIGUSR1 kitty 2>/dev/null || true
+
+nohup /home/xander/.local/bin/hyprlock-glitch "$COLOR_SRC" >/dev/null 2>&1 &
+notify-send -r 9102 -u low "Wallpaper Shuffled" "$(basename "$TARGET_IMAGE")"
