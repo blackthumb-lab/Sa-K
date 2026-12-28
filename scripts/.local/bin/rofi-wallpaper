@@ -180,7 +180,7 @@ else
     # Start 60fps grow transition immediately on selection (zero CPU blur wait!)
     FAST_IMG="$FROST_DIR/${SAFE_KEY}.png"
     [ -f "$FAST_IMG" ] || FAST_IMG="$TARGET_IMAGE"
-    awww img "$FAST_IMG" --transition-type grow --transition-pos center --transition-duration 0.65 --transition-fps 60 >/dev/null 2>&1 &
+    awww img "$FAST_IMG" --transition-type grow --transition-pos center --transition-step 8 --transition-duration 0.7 --transition-fps 60 >/dev/null 2>&1 &
     DISPLAY_IMG=$(auto_frost_if_needed "$TARGET_IMAGE" "$SAFE_KEY")
     COLOR_SRC="$DISPLAY_IMG"
     update_hyprlax_path "$DISPLAY_IMG"
