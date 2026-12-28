@@ -733,7 +733,7 @@ if os.path.isfile(cb_conf):
 PY
     touch ~/.config/rmpc/config.ron
     pkill -USR1 kitty 2>/dev/null
-    (pkill -x waybar 2>/dev/null; setsid -f waybar >/dev/null 2>&1) &
+    (OLD_WB=$(pgrep -x waybar); setsid -f waybar >/dev/null 2>&1; sleep 0.25; [ -n "$OLD_WB" ] && kill $OLD_WB 2>/dev/null) &
     dunstctl reload 2>/dev/null
     xrdb -merge ~/.Xresources >/dev/null 2>&1; xsetroot -cursor_name left_ptr >/dev/null 2>&1
     hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&1

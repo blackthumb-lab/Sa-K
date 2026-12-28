@@ -8,6 +8,7 @@ hl.on("hyprland.start", function()
 
     -- 2. Core UI, Wallpaper & Singleton Color Sync Daemon
     hl.exec_cmd("bash -c '/home/xander/.local/bin/wallpaper-restore'")
+    hl.exec_cmd("pgrep -x awww-daemon >/dev/null || awww-daemon")
     hl.exec_cmd("pgrep -x waybar >/dev/null || waybar")
     hl.exec_cmd("pgrep -x dunst >/dev/null || dunst")
     hl.exec_cmd("pgrep -f '[u]i-sfx' >/dev/null || /home/xander/.local/bin/ui-sfx")
