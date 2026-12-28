@@ -7,7 +7,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME=qt6ct QT_STYLE_OVERRIDE=kvantum GTK_THEME=Adwaita:dark")
 
     -- 2. Core UI, Wallpaper & Singleton Color Sync Daemon
-    hl.exec_cmd("bash -c '/home/xander/.local/bin/wallpaper-restore && setsid -f /home/xander/.local/bin/rmpc-sync >/dev/null 2>&1'")
+    hl.exec_cmd("bash -c '/home/xander/.local/bin/wallpaper-restore'")
     hl.exec_cmd("pgrep -x waybar >/dev/null || waybar")
     hl.exec_cmd("pgrep -x dunst >/dev/null || dunst")
     hl.exec_cmd("pgrep -f '[u]i-sfx' >/dev/null || /home/xander/.local/bin/ui-sfx")

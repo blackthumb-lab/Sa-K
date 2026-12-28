@@ -182,7 +182,6 @@ SYNC_IMG="${DISPLAY_IMG:-$TARGET_IMAGE}"
 [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]] && [ -f "$FRAME0" ] && SYNC_IMG="$FRAME0"
 update_hyprlax_path "$SYNC_IMG"
 pkill -f '[r]mpc-sync' 2>/dev/null || true
-nohup /home/xander/.local/bin/rmpc-sync >/dev/null 2>&1 & disown
 
 if [ ! -f "$CACHED_KITTY" ] && command -v matugen >/dev/null 2>&1; then
     matugen image "$COLOR_SRC" >/dev/null 2>&1
