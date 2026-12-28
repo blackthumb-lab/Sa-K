@@ -176,8 +176,11 @@ else
     update_hyprlax_path "$DISPLAY_IMG"
     pkill -x mpvpaper 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
-    pkill -x hyprlax 2>/dev/null || true
+    OLD_HL=$(pgrep -x hyprlax)
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
+    if [ -n "$OLD_HL" ]; then
+        (sleep 0.25; kill $OLD_HL 2>/dev/null || true) &
+    fi
 fi
 
 if [ -f "$CACHED_KITTY" ]; then
