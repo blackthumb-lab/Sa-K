@@ -16,8 +16,8 @@ if not os.path.isfile(wall):
     exit(0)
 
 cmd = [
-    "magick", "-define", "jpeg:size=128x128", wall,
-    "-delete", "1--1", "-sample", "64x64!",
+    "magick", "-define", "jpeg:size=64x64", wall,
+    "-delete", "1--1", "-sample", "32x32!",
     "-modulate", "100,125,100", "-colors", "16",
     "-format", "%c", "histogram:info:"
 ]
@@ -723,7 +723,7 @@ if os.path.isfile(cb_conf):
 PY
     touch ~/.config/rmpc/config.ron
     pkill -USR1 kitty 2>/dev/null
-    pkill -x waybar 2>/dev/null; sleep 0.15; setsid -f waybar >/dev/null 2>&1
+    pkill -x waybar 2>/dev/null; setsid -f waybar >/dev/null 2>&1
     dunstctl reload 2>/dev/null
     xrdb -merge ~/.Xresources >/dev/null 2>&1; xsetroot -cursor_name left_ptr >/dev/null 2>&1
     hyprctl setcursor Terminal-Cursor 24 >/dev/null 2>&1
