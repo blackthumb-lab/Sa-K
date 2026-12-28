@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -e
+mkdir -p ~/Music
+cd ~/Music
+
+if [ $# -eq 0 ]; then
+    echo "Usage: dl-music <url-or-search> [more urls...]"
+    exit 1
+fi
+
+YT_BASE="https://www.youtube."
+YT_BASE="${YT_BASE}com/watch?v="
+
+for RAW in "$@"; do
+    INPUT="$RAW"
+    if [[ "$INPUT" == *"youtube.com"* ]]; then
+        VID=$(echo "$INPUT" | grep -oP '(?:v=|/)([0-9A-Za-z_-]{11})' | head -n1 | sed 's/^v=//;s/^\///')
+        [ -n "$VID" ] && INPUT="${YT_BASE}${VID}"
+    elif [[ "$INPUT" == *"youtu.be/"* ]]; then
+        VID=$(echo "$INPUT" | grep -oP 'youtu\.be/\K[0-9A-Za-z_-]{11}' | head -n1)
+        [ -n "$VID" ] && INPUT="${YT_BASE}${VID}"
+    fi
+
+    echo ">> Downloading: $INPUT"
+    if [[ "$INPUT" == *"spotify.com"* ]]; then
+        /home/xander/.local/bin/spotdl "$INPUT"
+    elif [[ "$INPUT" == http* ]]; then
+        yt-dlp --no-playlist -x --audio-format mp3 --audio-quality 0 \
+            --embed-thumbnail --add-metadata \
+            --parse-metadata "title:%(artist)s - %(title)s" \
+            -o "%(artist,uploader)s - %(title)s.%(ext)s" "$INPUT"
+    else
+        /home/xander/.local/bin/spotdl "$INPUT"
+    fi
+done
+
+echo ""
+echo ">> Auto-tagging genres, fetching synced lyrics & updating MPD..."
+~/.local/bin/tag-genres
+~/.local/bin/fetch-lyrics
+mpc update >/dev/null 2>&1 || true
+notify-send -u low "Music Library" "Downloaded, tagged genres & synced lyrics!"
