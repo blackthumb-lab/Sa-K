@@ -11,7 +11,11 @@ fi
 YT_BASE="https://www.youtube."
 YT_BASE="${YT_BASE}com/watch?v="
 
+SKIP_NEXT=0
 for RAW in "$@"; do
+    if [ "$SKIP_NEXT" -eq 1 ]; then SKIP_NEXT=0; continue; fi
+    if [[ "$RAW" == "--output" || "$RAW" == "-o" ]]; then SKIP_NEXT=1; continue; fi
+    [[ "$RAW" == --output=* ]] && continue
     INPUT="$RAW"
     if [[ "$INPUT" == *"youtube.com"* ]]; then
         VID=$(echo "$INPUT" | grep -oP '(?:v=|/)([0-9A-Za-z_-]{11})' | head -n1 | sed 's/^v=//;s/^\///')
