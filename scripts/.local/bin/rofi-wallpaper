@@ -147,6 +147,7 @@ if [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]]; then
     pkill -x awww-daemon 2>/dev/null || true
     pkill -x mpvpaper 2>/dev/null || true
     setsid -f mpvpaper -p -l background -o "hwdec=vaapi no-audio loop panscan=1.0" eDP-1 "$TARGET_IMAGE" >/dev/null 2>&1
+    update_hyprlax_path "$FRAME0"
 elif [[ "$EXT_LOWER" == "gif" ]]; then
     FRAME0="$THUMB_DIR/${SAFE_KEY}.png"
     COLOR_SRC="$THUMB_DIR/${SAFE_KEY}_tiny.png"
@@ -168,19 +169,16 @@ rgb.resize((96, 54)).save(sys.argv[3], "PNG")
         for _ in {1..15}; do awww query >/dev/null 2>&1 && break; sleep 0.04; done
     fi
     timeout 2 awww img "$TARGET_IMAGE" --transition-type grow --transition-duration 0.6 --transition-fps 60 >/dev/null 2>&1 || true
+    update_hyprlax_path "$FRAME0"
 else
     DISPLAY_IMG=$(auto_frost_if_needed "$TARGET_IMAGE" "$SAFE_KEY")
     COLOR_SRC="$DISPLAY_IMG"
+    update_hyprlax_path "$DISPLAY_IMG"
     pkill -x mpvpaper 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
     pkill -x hyprlax 2>/dev/null || true
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
 fi
-
-SYNC_IMG="${DISPLAY_IMG:-$TARGET_IMAGE}"
-[[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]] && [ -f "$FRAME0" ] && SYNC_IMG="$FRAME0"
-update_hyprlax_path "$SYNC_IMG"
-pkill -f '[r]mpc-sync' 2>/dev/null || true
 
 if [ -f "$CACHED_KITTY" ]; then
     cp -f "$CACHED_KITTY" ~/.config/kitty/current-theme.conf
