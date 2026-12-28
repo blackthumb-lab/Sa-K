@@ -34,7 +34,6 @@ hl.bind(mainMod .. " + G",         hl.dsp.exec_cmd(bin .. "gamemode-toggle"))
 hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd(bin .. "layout-cycle"))
 hl.bind(mainMod .. " + R",         hl.dsp.exec_cmd("/home/xander/.config/waybar/launch.sh"))
 hl.bind(mainMod .. " + X",         hl.dsp.exec_cmd(bin .. "rofi-power"))
-hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
 hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd(bin .. "nightlight-toggle"))
 hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd(bin .. "color-picker"))
 
@@ -125,7 +124,6 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- Screenshots
 hl.bind("Print",           hl.dsp.exec_cmd(bin .. "rofi-screenshot"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(bin .. "rofi-record"))
-hl.bind(mainMod .. " + O", hl.dsp.exec_cmd("bash -c 'FILE=~/Pictures/Screenshots/screenshot_$(date +%Y-%m-%d_%H-%M-%S).png; mkdir -p ~/Pictures/Screenshots && grim -g \"$(slurp)\" \"$FILE\" && wl-copy < \"$FILE\" && notify-send -u low -i \"$FILE\" \"Screenshot Saved\" \"Copied to clipboard\"'"))
 
 -- Direct One-Press Hardware & Media Keys
 local hw_keys = {

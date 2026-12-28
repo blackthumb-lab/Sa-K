@@ -104,13 +104,6 @@
         "tooltip-format": "Title: {title}\nArtist: {artist}\nAlbum: {album}\nTime: {elapsedTime:%M:%S} ({stateIcon})",
         "tooltip-format-disconnected": "MPD disconnected"
     },
-    "custom/lyrics": {
-        "exec": "/home/xander/.config/waybar/scripts/live-lyrics.py",
-        "return-type": "json",
-        "interval": 1,
-        "max-length": 48,
-        "on-click": "rmpc togglepause"
-    },
     "cpu": {
         "interval": 3,
         "format": "CPU {usage}%"
@@ -171,7 +164,7 @@
     "custom/layout": {
         "exec": "/home/xander/.config/waybar/scripts/layout-status.sh",
         "return-type": "json",
-        "interval": 2,
+        "interval": 5,
         "on-click": "/home/xander/.local/bin/layout-cycle",
         "on-click-right": "/home/xander/.local/bin/gamemode-toggle"
     },

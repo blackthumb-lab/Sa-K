@@ -22,6 +22,58 @@ run_bg() {
     nohup bash -c "$1" >/dev/null 2>&1 &
 }
 
+menu_toggles() {
+    while true; do
+        CAVA_ST=$(pgrep -f "cava-bg __run" >/dev/null && echo "ON" || echo "OFF")
+        NIGHT_ST=$(pgrep -x hyprsunset >/dev/null && echo "ON" || echo "OFF")
+        IDLE_ST=$(pgrep -x hypridle >/dev/null && echo "ON" || echo "OFF")
+        SFX_ST=$(pgrep -f '[u]i-sfx' >/dev/null && echo "ON" || echo "OFF")
+
+        CHOICE=$(rofi_pick "$ USER@ARCH:~/Hub/Toggles$ " \
+            "  Back to Hub" \
+            "    Background Visualizer (cava-bg): [$CAVA_ST]" \
+            "    Night Light (hyprsunset): [$NIGHT_ST]" \
+            "    Auto-Lock & Screensaver (hypridle): [$IDLE_ST]" \
+            "    UI Sound Effects (ui-sfx): [$SFX_ST]" \
+            "    Audio Output Switcher (rofi-audio-out)" \
+            "    Wi-Fi Menu (rofi-wifi)" \
+            "    Bluetooth Menu (rofi-bluetooth)" \
+            "    Audio Mixer (pavucontrol)")
+        [ -z "$CHOICE" ] || [[ "$CHOICE" == *"Back to Hub"* ]] && return
+
+        case "$CHOICE" in
+            *"(cava-bg)"*)
+                if pgrep -f "cava-bg __run" >/dev/null; then
+                    pkill -9 -f "cava-bg __run" 2>/dev/null || true
+                    notify-send -u low "Control Center" "cava-bg visualizer stopped"
+                else
+                    run_bg "~/.local/bin/cava-bg-reset"
+                    notify-send -u low "Control Center" "cava-bg visualizer started"
+                fi
+                ;;
+            *"(hyprsunset)"*) run_bg "~/.local/bin/nightlight-toggle" ;;
+            *"(hypridle)"*)
+                if pgrep -x hypridle >/dev/null; then
+                    pkill -x hypridle && notify-send -u low "Control Center" "Auto-lock paused"
+                else
+                    run_bg "hypridle" && notify-send -u low "Control Center" "Auto-lock active"
+                fi
+                ;;
+            *"(ui-sfx)"*)
+                if pgrep -f '[u]i-sfx' >/dev/null; then
+                    pkill -f '[u]i-sfx' && notify-send -u low "Control Center" "UI sound effects muted"
+                else
+                    run_bg "~/.local/bin/ui-sfx" && notify-send -u low "Control Center" "UI sound effects enabled"
+                fi
+                ;;
+            *"(rofi-audio-out)"*) run_bg "~/.local/bin/rofi-audio-out"; exit 0 ;;
+            *"(rofi-wifi)"*)      run_bg "~/.local/bin/rofi-wifi"; exit 0 ;;
+            *"(rofi-bluetooth)"*) run_bg "~/.local/bin/rofi-bluetooth"; exit 0 ;;
+            *"(pavucontrol)"*)    run_bg "pavucontrol"; exit 0 ;;
+        esac
+    done
+}
+
 menu_audio() {
     while true; do
         CHOICE=$(rofi_pick "$ USER@ARCH:~/Hub/Audio$ " \
@@ -33,7 +85,7 @@ menu_audio() {
             "    Music Player (rmpc)" \
             "    Music Cockpit Layout (music-cockpit)" \
             "    Terminal Lyrics (sptlrx)" \
-            "    Download Music (spotdl)" \
+            "    Download Music (dl-music)" \
             "    Fetch Missing Lyrics (fetch-lyrics)" \
             "    Tag Missing Genres (tag-genres)" \
             "    Shift Lyrics Timing (lrc-shift)")
@@ -139,6 +191,7 @@ menu_rice() {
 
 while true; do
     MAIN=$(rofi_pick "$ USER@ARCH:~/Hub$ " \
+        "    Quick Toggles & Hardware     ▸" \
         "    Audio, Music & Visualizers   ▸" \
         "    System Monitors & Trackers   ▸" \
         "    Terminal Media, Maps & Fun   ▸" \
@@ -151,6 +204,7 @@ while true; do
     [ -z "$MAIN" ] && exit 0
 
     case "$MAIN" in
+        *"Quick Toggles & Hardware"*)   menu_toggles ;;
         *"Audio, Music & Visualizers"*) menu_audio ;;
         *"System Monitors & Trackers"*) menu_monitors ;;
         *"Terminal Media, Maps & Fun"*) menu_media ;;
