@@ -85,7 +85,10 @@ while true; do
     [ -z "$CHOICE" ] && exit 0
 
     if [[ "$CHOICE" == *"Turn Bluetooth Off"* ]]; then
-        bluetoothctl power off >/dev/null && notify-send -r 9104 -u low "Bluetooth" "Powered off"
+        bluetoothctl discoverable off >/dev/null 2>&1 || true
+        bluetoothctl power off >/dev/null 2>&1 || true
+        rfkill block bluetooth >/dev/null 2>&1 || true
+        notify-send -r 9104 -u low "Bluetooth" "Powered off"
         exit 0
     elif [[ "$CHOICE" == *"Scan for Devices"* ]]; then
         notify-send -r 9104 -u low "Bluetooth" "Scanning for 6 seconds..."
