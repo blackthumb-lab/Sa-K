@@ -5,80 +5,111 @@ if pgrep -x rofi >/dev/null 2>&1; then
     while pgrep -x rofi >/dev/null 2>&1; do sleep 0.01; done
 fi
 
-
-THEME_ARG=()
-for f in "$HOME/.config/rofi/tui-menu.rasi" "$HOME/.config/rofi/clipboard.rasi" "$HOME/.config/rofi/power.rasi" "$HOME/.config/rofi/config.rasi"; do
-    [ -f "$f" ] && THEME_ARG=(-theme "$f") && break
-done
-
 rofi_menu() {
     local prompt="$1"
-    local lines="${2:-10}"
+    local lines="${2:-6}"
     shift 2
-    printf '%b\n' "$@" | rofi -dmenu -modi "" -i "${THEME_ARG[@]}" -p "$prompt" \
-        -theme-str "configuration { show-icons: false; } window { width: 46%; } listview { lines: $lines; }"
+    printf '%b\n' "$@" | rofi -dmenu -modi "" -i -p "$prompt" \
+        -theme ~/.config/rofi/wallpaper.rasi \
+        -theme-str "configuration { show-icons: false; } window { width: 520px; } listview { lines: $lines; fixed-height: false; scrollbar: false; }"
+}
+
+device_icon() {
+    case "$1" in
+        *headset*|*headphone*|*audio*|*earbud*) echo "" ;;
+        *keyboard*) echo "" ;;
+        *mouse*) echo "  " ;;
+        *gaming*|*controller*|*joystick*) echo "" ;;
+        *phone*) echo "" ;;
+        *) echo "" ;;
+    esac
 }
 
 while true; do
     BLOCKED=$(rfkill list bluetooth 2>/dev/null | awk '/Soft blocked:/ {print $3; exit}')
     POWERED=$(timeout 1.5 bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2; exit}')
     if [ "$BLOCKED" = "yes" ] || [ "$POWERED" != "yes" ]; then
-        CHOICE=$(rofi_menu "$ BLUETOOTH (OFF) > " 2 "    Turn Bluetooth On")
+        CHOICE=$(rofi_menu "$ BLUETOOTH (OFF) > " 1 "  Turn Bluetooth On")
         [ -z "$CHOICE" ] && exit 0
         rfkill unblock bluetooth >/dev/null 2>&1 || true
-        sleep 0.3
+        sleep 0.2
         if timeout 3 bluetoothctl power on >/dev/null 2>&1; then
-            notify-send -u low "Bluetooth" "Powered on"
+            notify-send -r 9104 -u low "Bluetooth" "Powered on"
         else
-            notify-send -u normal "Bluetooth" "Failed to power on (run: sudo systemctl enable --now bluetooth)"
+            notify-send -r 9104 -u normal "Bluetooth" "Failed to power on (check bluetooth.service)"
         fi
-        sleep 0.5
+        sleep 0.4
         continue
     fi
+
+    DISC=$(timeout 1.5 bluetoothctl show 2>/dev/null | awk '/Discoverable:/ {print $2; exit}')
+    [ "$DISC" = "yes" ] && DISC_LABEL="    Discoverable: [ON]" || DISC_LABEL="    Discoverable: [OFF]"
 
     CONNECTED=$(bluetoothctl devices Connected 2>/dev/null | awk '{print $2}')
     PAIRED=$(bluetoothctl devices Paired 2>/dev/null | awk '{print $2}')
     [ -z "$PAIRED" ] && PAIRED=$(bluetoothctl paired-devices 2>/dev/null | awk '{print $2}')
 
-    LIST=""
+    CONN_LIST=""
+    PAIR_LIST=""
+    NEW_LIST=""
+    DEV_COUNT=0
+
     while IFS= read -r line; do
         [ -z "$line" ] && continue
         MAC="${line%% *}"
         NAME="${line#* }"
-        STATUS="New"
-        grep -Fxq "$MAC" <<< "$PAIRED" && STATUS="Paired"
-        if grep -Fxq "$MAC" <<< "$CONNECTED"; then
-            BAT=$(bluetoothctl info "$MAC" | awk -F'[()]' '/Battery Percentage:/ {print $2"%"}')
-            [ -n "$BAT" ] && STATUS="Connected · $BAT" || STATUS="Connected"
-            MARK="✔"
-        else
-            MARK=" "
-        fi
-        LIST+="\n$MARK  $NAME  [$STATUS]  ($MAC)"
-    done < <(bluetoothctl devices | sed 's/^Device //')
+        [[ "$NAME" == "$MAC" || "$NAME" == *-*-*-*-* ]] && continue
 
-    MENU="    Scan for New Devices (8s)\n    Turn Bluetooth Off$LIST"
-    CHOICE=$(rofi_menu "$ BLUETOOTH > " 10 "$MENU")
+        INFO=$(bluetoothctl info "$MAC" 2>/dev/null)
+        ICON_TYPE=$(awk -F': ' '/Icon:/ {print $2; exit}' <<< "$INFO")
+        ICON=$(device_icon "$ICON_TYPE")
+        DEV_COUNT=$((DEV_COUNT + 1))
+
+        if grep -Fxq "$MAC" <<< "$CONNECTED"; then
+            BAT=$(awk -F'[()]' '/Battery Percentage:/ {print $2"%"; exit}' <<< "$INFO")
+            [ -n "$BAT" ] && STATUS="Connected · $BAT" || STATUS="Connected"
+            CONN_LIST+="\n● $ICON  $NAME  [$STATUS]  ($MAC)"
+        elif grep -Fxq "$MAC" <<< "$PAIRED"; then
+            PAIR_LIST+="\n○ $ICON  $NAME  [Paired]  ($MAC)"
+        else
+            NEW_LIST+="\n+ $ICON  $NAME  [New]  ($MAC)"
+        fi
+    done < <(bluetoothctl devices 2>/dev/null | sed 's/^Device //')
+
+    MENU="    Scan for Devices (6s)\n$DISC_LABEL\n    Turn Bluetooth Off${CONN_LIST}${PAIR_LIST}${NEW_LIST}"
+    TOTAL_LINES=$((DEV_COUNT + 3))
+    [ "$TOTAL_LINES" -gt 10 ] && TOTAL_LINES=10
+
+    CHOICE=$(rofi_menu "$ BLUETOOTH (ON) > " "$TOTAL_LINES" "$MENU")
     [ -z "$CHOICE" ] && exit 0
 
     if [[ "$CHOICE" == *"Turn Bluetooth Off"* ]]; then
-        bluetoothctl power off >/dev/null && notify-send -u low "Bluetooth" "Powered off"
+        bluetoothctl power off >/dev/null && notify-send -r 9104 -u low "Bluetooth" "Powered off"
         exit 0
-    elif [[ "$CHOICE" == *"Scan for New Devices"* ]]; then
-        notify-send -u low "Bluetooth" "Scanning for 8 seconds..."
-        timeout 8 bluetoothctl scan on >/dev/null 2>&1
+    elif [[ "$CHOICE" == *"Scan for Devices"* ]]; then
+        notify-send -r 9104 -u low "Bluetooth" "Scanning for 6 seconds..."
+        timeout 6 bluetoothctl scan on >/dev/null 2>&1
+        continue
+    elif [[ "$CHOICE" == *"Discoverable:"* ]]; then
+        if [ "$DISC" = "yes" ]; then
+            bluetoothctl discoverable off >/dev/null 2>&1
+            notify-send -r 9104 -u low "Bluetooth" "Discoverable disabled"
+        else
+            bluetoothctl discoverable on >/dev/null 2>&1
+            notify-send -r 9104 -u low "Bluetooth" "Discoverable for 3 minutes"
+        fi
         continue
     else
         MAC=$(echo "$CHOICE" | grep -oP '\(\K[0-9A-F:]+(?=\))')
-        NAME=$(echo "$CHOICE" | sed -E 's/^[✔ ][[:space:]]+//; s/[[:space:]]+\[.*$//' | xargs)
+        NAME=$(echo "$CHOICE" | sed -E 's/^[●○+][[:space:]]+[^[:space:]]+[[:space:]]+//; s/[[:space:]]+\[.*$//' | xargs)
         [ -z "$MAC" ] && exit 0
 
         if [[ "$CHOICE" == *"[Connected"* ]]; then
-            ACT=$(rofi_menu "$ $NAME > " 4 "  Back\n    Disconnect\n    Forget Device")
+            ACT=$(rofi_menu "$ $NAME > " 3 "  Back\n    Disconnect\n    Forget Device")
         elif [[ "$CHOICE" == *"[Paired]"* ]]; then
-            ACT=$(rofi_menu "$ $NAME > " 4 "  Back\n    Connect\n    Forget Device")
+            ACT=$(rofi_menu "$ $NAME > " 3 "  Back\n    Connect\n    Forget Device")
         else
-            ACT=$(rofi_menu "$ $NAME > " 4 "  Back\n    Pair, Trust & Connect\n    Remove from List")
+            ACT=$(rofi_menu "$ $NAME > " 3 "  Back\n    Pair, Trust & Connect\n    Remove from List")
         fi
 
         case "$ACT" in
@@ -86,32 +117,32 @@ while true; do
                 continue
                 ;;
             *"Disconnect"*)
-                bluetoothctl disconnect "$MAC" >/dev/null 2>&1 && notify-send -u low "Bluetooth" "Disconnected $NAME"
+                bluetoothctl disconnect "$MAC" >/dev/null 2>&1 && notify-send -r 9104 -u low "Bluetooth" "Disconnected $NAME"
                 exit 0
                 ;;
             *"Pair, Trust & Connect"*)
-                notify-send -u low "Bluetooth" "Pairing $NAME..."
+                notify-send -r 9104 -u low "Bluetooth" "Pairing $NAME..."
                 bluetoothctl pair "$MAC" >/dev/null 2>&1
                 bluetoothctl trust "$MAC" >/dev/null 2>&1
                 if bluetoothctl connect "$MAC" >/dev/null 2>&1; then
-                    notify-send -u low "Bluetooth" "Connected to $NAME"
+                    notify-send -r 9104 -u low "Bluetooth" "Connected to $NAME"
                 else
-                    notify-send -u normal "Bluetooth" "Failed to connect to $NAME"
+                    notify-send -r 9104 -u normal "Bluetooth" "Failed to connect to $NAME"
                 fi
                 exit 0
                 ;;
             *"Connect"*)
-                notify-send -u low "Bluetooth" "Connecting to $NAME..."
+                notify-send -r 9104 -u low "Bluetooth" "Connecting to $NAME..."
                 bluetoothctl trust "$MAC" >/dev/null 2>&1
                 if bluetoothctl connect "$MAC" >/dev/null 2>&1; then
-                    notify-send -u low "Bluetooth" "Connected to $NAME"
+                    notify-send -r 9104 -u low "Bluetooth" "Connected to $NAME"
                 else
-                    notify-send -u normal "Bluetooth" "Failed to connect to $NAME"
+                    notify-send -r 9104 -u normal "Bluetooth" "Failed to connect to $NAME"
                 fi
                 exit 0
                 ;;
             *"Forget"*|*"Remove"*)
-                bluetoothctl remove "$MAC" >/dev/null 2>&1 && notify-send -u low "Bluetooth" "Removed $NAME"
+                bluetoothctl remove "$MAC" >/dev/null 2>&1 && notify-send -r 9104 -u low "Bluetooth" "Removed $NAME"
                 continue
                 ;;
         esac
