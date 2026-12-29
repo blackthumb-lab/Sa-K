@@ -126,6 +126,8 @@ auto_frost_if_needed() {
             \( "$src" -resize 1780x960 -unsharp 0x0.75+0.75+0.008 -bordercolor "#141414" -border 2 \
                \( +clone -background black -shadow 75x18+0+10 \) +swap -background none -layers merge +repage \) \
             -gravity center -composite "$out" >/dev/null 2>&1 && { echo "$out"; return; }
+    elif [[ "${src,,}" == *.webp ]]; then
+        magick "$src" "$out" >/dev/null 2>&1 && { echo "$out"; return; }
     fi
     echo "$src"
 }
@@ -146,6 +148,7 @@ if [[ "$EXT_LOWER" == "mp4" || "$EXT_LOWER" == "webm" ]]; then
     pkill -x hyprlax 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
     pkill -x mpvpaper 2>/dev/null || true
+    while pgrep -x mpvpaper >/dev/null; do sleep 0.02; done
     setsid -f mpvpaper -p -l background -o "hwdec=vaapi no-audio loop panscan=1.0" eDP-1 "$TARGET_IMAGE" >/dev/null 2>&1
     update_hyprlax_path "$FRAME0"
 elif [[ "$EXT_LOWER" == "gif" ]]; then
@@ -177,6 +180,7 @@ else
     pkill -x mpvpaper 2>/dev/null || true
     pkill -x awww-daemon 2>/dev/null || true
     pkill -x hyprlax 2>/dev/null || true
+    while pgrep -x hyprlax >/dev/null; do sleep 0.02; done
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
 fi
 

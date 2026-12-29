@@ -31,7 +31,12 @@ else
     SAFE_KEY="${REL//\//__}"
     FROST="$HOME/.cache/wall-frost/${SAFE_KEY}.png"
     DISPLAY_IMG="$TARGET"
-    [ -f "$FROST" ] && DISPLAY_IMG="$FROST"
+    if [ -f "$FROST" ]; then
+        DISPLAY_IMG="$FROST"
+    elif [[ "$EXT_LOWER" == "webp" ]]; then
+        mkdir -p "$HOME/.cache/wall-frost"
+        magick "$TARGET" "$FROST" >/dev/null 2>&1 && DISPLAY_IMG="$FROST"
+    fi
 
     python3 -c '
 import json, os, sys, tempfile
@@ -49,5 +54,6 @@ os.replace(tmp, cfg)
 ' "$DISPLAY_IMG"
 
     pkill -x hyprlax 2>/dev/null || true
+    while pgrep -x hyprlax >/dev/null; do sleep 0.02; done
     nohup hyprlax --config ~/.config/hyprlax/hyprlax.toml >/dev/null 2>&1 & disown
 fi
