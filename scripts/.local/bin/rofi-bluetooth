@@ -34,6 +34,7 @@ while true; do
         rfkill unblock bluetooth >/dev/null 2>&1 || true
         sleep 0.2
         if timeout 3 bluetoothctl power on >/dev/null 2>&1; then
+            bluetoothctl pairable on >/dev/null 2>&1 || true
             notify-send -r 9104 -u low "Bluetooth" "Powered on"
         else
             notify-send -r 9104 -u normal "Bluetooth" "Failed to power on (check bluetooth.service)"
@@ -58,7 +59,7 @@ while true; do
         [ -z "$line" ] && continue
         MAC="${line%% *}"
         NAME="${line#* }"
-        [[ "$NAME" == "$MAC" || "$NAME" == *-*-*-*-* ]] && continue
+        [[ "$NAME" == *-*-*-*-* ]] && NAME="Bluetooth Device"
 
         INFO=$(bluetoothctl info "$MAC" 2>/dev/null)
         ICON_TYPE=$(awk -F': ' '/Icon:/ {print $2; exit}' <<< "$INFO")
@@ -88,7 +89,8 @@ while true; do
         exit 0
     elif [[ "$CHOICE" == *"Scan for Devices"* ]]; then
         notify-send -r 9104 -u low "Bluetooth" "Scanning for 6 seconds..."
-        timeout 6 bluetoothctl scan on >/dev/null 2>&1
+        bluetoothctl pairable on >/dev/null 2>&1 || true
+        bluetoothctl --timeout 8 scan on >/dev/null 2>&1
         continue
     elif [[ "$CHOICE" == *"Discoverable:"* ]]; then
         if [ "$DISC" = "yes" ]; then
