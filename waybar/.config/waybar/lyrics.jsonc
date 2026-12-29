@@ -3,9 +3,8 @@
     "position": "top",
     "exclusive": false,
     "passthrough": true,
-    "margin-top": 38,
-    "margin-left": 125,
-    "modules-left": [
+    "margin-top": 40,
+    "modules-center": [
         "custom/desktop-lyrics"
     ],
     "custom/desktop-lyrics": {
