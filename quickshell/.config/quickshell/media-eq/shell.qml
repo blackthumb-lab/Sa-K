@@ -7,7 +7,7 @@ import Quickshell.Io
 PanelWindow {
     id: root
     anchors.top: true; anchors.left: true; margins.top: 40; margins.left: 120
-    implicitWidth: 430; implicitHeight: 262; color: "transparent"
+    implicitWidth: 430; implicitHeight: Math.max(262, 234 + lyricBox.height); color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     property string accent1: "#89b4fa"; property string accent2: "#f38ba8"
@@ -132,7 +132,8 @@ PanelWindow {
             }
 
             Rectangle {
-                Layout.fillWidth: true; height: 38; color: "#4d0d0d0d"; border.color: Qt.rgba(1, 1, 1, 0.14); border.width: 1
+                id: lyricBox
+                Layout.fillWidth: true; height: Math.max(38, lyricTxt.implicitHeight + 12); color: "#4d0d0d0d"; border.color: Qt.rgba(1, 1, 1, 0.14); border.width: 1
                 Text {
                     id: lyricTxt
                     anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
@@ -140,7 +141,7 @@ PanelWindow {
                     text: root.currentLyric !== "" ? root.currentLyric : "♪  [ no synced .lrc ]"
                     color: root.currentLyric !== "" ? root.accent1 : "#7f849c"
                     font.family: root.uiFont; font.pixelSize: 12; font.bold: root.currentLyric !== ""
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                     onTextChanged: { opacity = 0.25; lyrFade.start() }
                     NumberAnimation { id: lyrFade; target: lyricTxt; property: "opacity"; from: 0.25; to: 1.0; duration: 180 }
                 }
