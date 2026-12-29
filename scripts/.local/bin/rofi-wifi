@@ -11,21 +11,18 @@ PIN_FILE="$HOME/.local/share/rofi-wifi-pin"
 mkdir -p "$(dirname "$LOCK_FILE")"
 touch "$LOCK_FILE"
 
-THEME_ARG=()
-for f in "$HOME/.config/rofi/tui-menu.rasi" "$HOME/.config/rofi/clipboard.rasi" "$HOME/.config/rofi/power.rasi" "$HOME/.config/rofi/config.rasi"; do
-    [ -f "$f" ] && THEME_ARG=(-theme "$f") && break
-done
-
 rofi_menu() {
     local prompt="$1" lines="${2:-10}"
     shift 2
-    printf '%b\n' "$@" | rofi -dmenu -modi "" -i "${THEME_ARG[@]}" -p "$prompt" \
-        -theme-str "configuration { show-icons: false; } window { width: 50%; } listview { lines: $lines; }"
+    printf '%b\n' "$@" | rofi -dmenu -modi "" -i -p "$prompt" \
+        -theme ~/.config/rofi/wallpaper.rasi \
+        -theme-str "configuration { show-icons: false; } window { location: northeast; anchor: northeast; x-offset: -115px; y-offset: 42px; width: 470px; } listview { lines: $lines; fixed-height: false; scrollbar: false; }"
 }
 
 rofi_input() {
-    rofi -dmenu -modi "" $2 "${THEME_ARG[@]}" -p "$1" \
-        -theme-str 'configuration { show-icons: false; } window { width: 38%; } listview { lines: 0; }'
+    rofi -dmenu -modi "" $2 -p "$1" \
+        -theme ~/.config/rofi/wallpaper.rasi \
+        -theme-str 'configuration { show-icons: false; } window { location: northeast; anchor: northeast; x-offset: -115px; y-offset: 42px; width: 470px; } listview { lines: 0; }'
 }
 
 strip_ansi() { sed -E 's/\x1B\[[0-9;]*[mK]//g'; }
