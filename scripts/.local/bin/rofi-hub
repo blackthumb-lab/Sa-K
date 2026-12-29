@@ -168,6 +168,7 @@ menu_rice() {
             "    Control Center (control-center)" \
             "    Lock Screen Style (rofi-lock-style)" \
             "    Toggle Game Mode (gamemode-toggle)" \
+            "    Re-sync Wallpaper Colors (rmpc-sync)" \
             "    Reset Cava-BG (cava-bg-reset)" \
             "    Reset Infinite Canvas Layout (canvas-reset)" \
             "    Sync Dotfiles to GitHub (dots-sync)" \
@@ -180,6 +181,7 @@ menu_rice() {
             *"(control-center)"*)  run_bg "~/.local/bin/control-center"; exit 0 ;;
             *"(rofi-lock-style)"*) run_bg "~/.local/bin/rofi-lock-style"; exit 0 ;;
             *"(gamemode-toggle)"*) run_bg "~/.local/bin/gamemode-toggle"; exit 0 ;;
+            *"(rmpc-sync)"*)       run_bg "systemctl --user restart rmpc-sync.service && notify-send -u low 'Theme Sync' 'Re-synced wallpaper palette'"; exit 0 ;;
             *"(cava-bg-reset)"*)   run_bg "~/.local/bin/cava-bg-reset"; exit 0 ;;
             *"(canvas-reset)"*)    rm -f ~/.cache/infinite_canvas_memory.json /tmp/infinite_canvas_gather.json && notify-send -u low "Infinite Canvas" "Saved canvas layout reset to default grid"; exit 0 ;;
             *"(dots-sync)"*)       run_term "~/.local/bin/dots-sync; echo; read -p 'Press Enter to close...'"; exit 0 ;;

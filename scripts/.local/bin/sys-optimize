@@ -11,13 +11,15 @@ update-desktop-database ~/.local/share/applications 2>/dev/null || true
 
 echo "==> 3. Reloading Pyprland scratchpads & Waybar..."
 pypr reload >/dev/null 2>&1 || true
-killall -SIGUSR2 waybar 2>/dev/null || true
+(OLD_WB=$(pgrep -x waybar); setsid -f waybar >/dev/null 2>&1; sleep 0.25; [ -n "$OLD_WB" ] && kill $OLD_WB 2>/dev/null || true)
 
 echo "==> 4. Unloading idle AI models from GTX 1050 VRAM & verifying services..."
 ollama ps 2>/dev/null | awk 'NR>1 {print $1}' | xargs -r -n1 ollama stop >/dev/null 2>&1 || true
 systemctl is-active --quiet throttled && echo "   [OK] throttled (CPU 45W/56W power limits)"
 systemctl is-active --quiet systemd-zram-setup@zram0.service && echo "   [OK] zram0 (zstd compressed swap)"
 systemctl is-active --quiet ollama && echo "   [OK] ollama (Vulkan GTX 1050 backend)"
+systemctl --user is-active --quiet rmpc-sync.service && echo "   [OK] rmpc-sync (live 15-app theme daemon)"
+systemctl --user is-active --quiet mpd.service && echo "   [OK] mpd (music server)"
 
 echo "==> 5. Cleaning orphaned packages, pacman cache & journal logs..."
 ORPHANS=$(pacman -Qdtq 2>/dev/null || true)
