@@ -11,7 +11,7 @@ rofi_menu() {
     shift 2
     printf '%b\n' "$@" | rofi -dmenu -modi "" -i -p "$prompt" \
         -theme ~/.config/rofi/wallpaper.rasi \
-        -theme-str "configuration { show-icons: false; } window { width: 520px; } listview { lines: $lines; fixed-height: false; scrollbar: false; }"
+        -theme-str "configuration { show-icons: false; } window { location: northeast; anchor: northeast; x-offset: -12px; y-offset: 42px; width: 420px; } listview { lines: $lines; fixed-height: false; scrollbar: false; }"
 }
 
 device_icon() {
