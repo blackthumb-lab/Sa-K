@@ -17,6 +17,7 @@ for RAW in "$@"; do
     if [[ "$RAW" == "--output" || "$RAW" == "-o" ]]; then SKIP_NEXT=1; continue; fi
     [[ "$RAW" == --output=* ]] && continue
     INPUT="$RAW"
+
     if [[ "$INPUT" == *"youtube.com"* ]]; then
         VID=$(echo "$INPUT" | grep -oP '(?:v=|/)([0-9A-Za-z_-]{11})' | head -n1 | sed 's/^v=//;s/^\///')
         [ -n "$VID" ] && INPUT="${YT_BASE}${VID}"
@@ -27,14 +28,46 @@ for RAW in "$@"; do
 
     echo ">> Downloading: $INPUT"
     if [[ "$INPUT" == *"spotify.com"* ]]; then
-        /home/xander/.local/bin/spotdl --yt-dlp-args "--cookies-from-browser firefox" "$INPUT"
+        TMP_SAVE="/tmp/dl_music_$$.spotdl"
+        rm -f "$TMP_SAVE"
+        /home/xander/.local/bin/spotdl save "$INPUT" --save-file "$TMP_SAVE" >/dev/null
+        python3 - "$TMP_SAVE" << 'PY'
+import json, os, re, subprocess, sys
+
+tracks = json.load(open(sys.argv[1], encoding="utf-8"))
+music_dir = os.path.expanduser("~/Music")
+existing = {f.lower() for f in os.listdir(music_dir)}
+
+for t in tracks:
+    artists = ", ".join(t.get("artists") or [t.get("artist", "")])
+    title = t.get("name", "")
+    if not title:
+        continue
+    safe = re.sub(r'[\\/*?:"<>|]', "", f"{artists} - {title}").strip()
+    if any(safe.lower() in f for f in existing):
+        print(f"Skipping {safe} (already exists)")
+        continue
+    print(f"Fetching: {safe}")
+    cmd = [
+        "yt-dlp", "--cookies-from-browser", "firefox",
+        "--no-playlist", "-x", "--audio-format", "mp3", "--audio-quality", "0",
+        "--embed-thumbnail", "--add-metadata",
+        "--postprocessor-args", f"Metadata:-metadata artist={artists} -metadata title={title}",
+        "-o", os.path.join(music_dir, f"{safe}.%(ext)s"),
+        f"ytsearch1:{artists} - {title} audio"
+    ]
+    subprocess.run(cmd)
+PY
+        rm -f "$TMP_SAVE"
     elif [[ "$INPUT" == http* ]]; then
         yt-dlp --cookies-from-browser firefox --no-playlist -x --audio-format mp3 --audio-quality 0 \
             --embed-thumbnail --add-metadata \
             --parse-metadata "title:%(artist)s - %(title)s" \
             -o "%(artist,uploader)s - %(title)s.%(ext)s" "$INPUT"
     else
-        /home/xander/.local/bin/spotdl --yt-dlp-args "--cookies-from-browser firefox" "$INPUT"
+        yt-dlp --cookies-from-browser firefox --no-playlist -x --audio-format mp3 --audio-quality 0 \
+            --embed-thumbnail --add-metadata \
+            -o "%(artist,uploader)s - %(title)s.%(ext)s" "ytsearch1:$INPUT"
     fi
 done
 
