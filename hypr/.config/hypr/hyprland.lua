@@ -9,14 +9,6 @@ require('modules.input')
 require('modules.window_rules')
 require("modules.workspace_layouts")
 
--- Auto-load custom C++ GPU Infinite Canvas plugin on startup & config reload
-local function load_infinite_canvas()
-end
-load_infinite_canvas()
-if hl.on then
-    hl.on("config.reloaded", load_infinite_canvas)
-end
-
 -- Hyprtasking Spatial 2D Canvas Overview
 local function load_spatial_canvas()
     if hl.plugin and hl.plugin.load then

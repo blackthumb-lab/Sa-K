@@ -91,13 +91,7 @@ hl.bind(mainMod .. " + CTRL + right",  hl.dsp.exec_cmd("python3 " .. inf .. "res
 hl.bind(mainMod .. " + CTRL + up",     hl.dsp.exec_cmd("python3 " .. inf .. "resize_window.py up"),    { repeating = true })
 hl.bind(mainMod .. " + CTRL + down",   hl.dsp.exec_cmd("python3 " .. inf .. "resize_window.py down"),  { repeating = true })
 
-
-
--- GPU 2D Camera Zoom (Scroll) & Camera Pan (Super+Ctrl+Alt+Arrows)
-hl.bind(mainMod .. " + CTRL + ALT + left",        hl.dsp.exec_cmd("python3 " .. inf .. "move_window.py right"), { repeating = true })
-hl.bind(mainMod .. " + CTRL + ALT + right",       hl.dsp.exec_cmd("python3 " .. inf .. "move_window.py left"),  { repeating = true })
-hl.bind(mainMod .. " + CTRL + ALT + up",          hl.dsp.exec_cmd("python3 " .. inf .. "move_window.py down"),  { repeating = true })
-hl.bind(mainMod .. " + CTRL + ALT + down",        hl.dsp.exec_cmd("python3 " .. inf .. "move_window.py up"),    { repeating = true })
+,        hl.dsp.exec_cmd("python3 " .. inf .. "move_window.py up"),    { repeating = true })
 
 -- Layout-Adaptive Action (Adapts to active workspace's saved layout)
 hl.bind(mainMod .. " + J",         hl.dsp.exec_cmd(bin .. "layout-action"))
