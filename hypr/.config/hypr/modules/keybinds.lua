@@ -45,35 +45,34 @@ hl.bind(mainMod .. " + Right", hl.dsp.exec_cmd("mpc next"))
 
 
 -- Hyprtasking Directional Navigation & Window Moving
-hl.bind(mainMod .. " + CTRL + H", function() hl.plugin.hyprtasking.move("left") end)
-hl.bind(mainMod .. " + CTRL + L", function() hl.plugin.hyprtasking.move("right") end)
-hl.bind(mainMod .. " + CTRL + K", function() hl.plugin.hyprtasking.move("up") end)
-hl.bind(mainMod .. " + CTRL + J", function() hl.plugin.hyprtasking.move("down") end)
+local function ht_call(fn_name, arg)
+    if hl.plugin and hl.plugin.hyprtasking and hl.plugin.hyprtasking[fn_name] then
+        hl.plugin.hyprtasking[fn_name](arg)
+    elseif hl.dispatch then
+        hl.dispatch("hyprtasking:" .. fn_name, arg)
+    end
+end
 
-hl.bind(mainMod .. " + CTRL + SHIFT + H", function() hl.plugin.hyprtasking.movewindow("left") end)
-hl.bind(mainMod .. " + CTRL + SHIFT + L", function() hl.plugin.hyprtasking.movewindow("right") end)
-hl.bind(mainMod .. " + CTRL + SHIFT + K", function() hl.plugin.hyprtasking.movewindow("up") end)
-hl.bind(mainMod .. " + CTRL + SHIFT + J", function() hl.plugin.hyprtasking.movewindow("down") end)
+hl.bind(mainMod .. " + CTRL + H", function() ht_call("move", "left") end)
+hl.bind(mainMod .. " + CTRL + L", function() ht_call("move", "right") end)
+hl.bind(mainMod .. " + CTRL + K", function() ht_call("move", "up") end)
+hl.bind(mainMod .. " + CTRL + J", function() ht_call("move", "down") end)
 
-hl.bind(mainMod .. " + CTRL + Left",  function() hl.plugin.hyprtasking.move("left") end)
-hl.bind(mainMod .. " + CTRL + Right", function() hl.plugin.hyprtasking.move("right") end)
-hl.bind(mainMod .. " + CTRL + Up",    function() hl.plugin.hyprtasking.move("up") end)
-hl.bind(mainMod .. " + CTRL + Down",  function() hl.plugin.hyprtasking.move("down") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + H", function() ht_call("movewindow", "left") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + L", function() ht_call("movewindow", "right") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + K", function() ht_call("movewindow", "up") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + J", function() ht_call("movewindow", "down") end)
 
-hl.bind(mainMod .. " + CTRL + SHIFT + Left",  function() hl.plugin.hyprtasking.movewindow("left") end)
-hl.bind(mainMod .. " + CTRL + SHIFT + Right", function() hl.plugin.hyprtasking.movewindow("right") end)
-hl.bind(mainMod .. " + CTRL + SHIFT + Up",    function() hl.plugin.hyprtasking.movewindow("up") end)
-hl.bind(mainMod .. " + CTRL + SHIFT + Down",  function() hl.plugin.hyprtasking.movewindow("down") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + Left",  function() ht_call("movewindow", "left") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + Right", function() ht_call("movewindow", "right") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + Up",    function() ht_call("movewindow", "up") end)
+hl.bind(mainMod .. " + CTRL + SHIFT + Down",  function() ht_call("movewindow", "down") end)
 
 -- Spatial 2D Canvas Overview (Super + Z)
-hl.bind(mainMod .. " + Z", function()
-    if hl.plugin and hl.plugin.hyprtasking then
-        hl.plugin.hyprtasking.toggle("cursor")
-    end
-end)
+hl.bind(mainMod .. " + Z", function() ht_call("toggle", "cursor") end)
 hl.bind("Escape", function()
-    if hl.plugin and hl.plugin.hyprtasking and hl.plugin.hyprtasking.is_active() then
-        hl.plugin.hyprtasking.toggle("cursor")
+    if hl.plugin and hl.plugin.hyprtasking and hl.plugin.hyprtasking.is_active and hl.plugin.hyprtasking.is_active() then
+        ht_call("toggle", "cursor")
     end
 end, { non_consuming = true })
 
